@@ -1,31 +1,297 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COMINY</title>
 <style>
-body{margin:0;background:#f0f4fa;font-family:Arial;text-align:center}
-header{background:#1769e0;color:white;padding:35px}
-h1{font-size:36px}
-.card{background:white;margin:30px 15px;padding:25px;border-radius:18px}
-input{width:90%;padding:14px;margin:10px 0;border:1px solid #ddd;border-radius:9px}
-button{width:100%;padding:15px;background:#1769e0;color:white;border:0;border-radius:9px;font-size:17px}
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4fa;font-family:Arial;color:#222}
+header{background:#1769e0;color:white;padding:25px;text-align:center}
+header h1{margin:0;font-size:35px}
+.card{background:white;margin:25px auto;padding:22px;border-radius:16px;width:92%;max-width:430px}
+input{width:100%;padding:14px;margin:9px 0;border:1px solid #ddd;border-radius:9px;font-size:16px}
+button{padding:14px;background:#1769e0;color:white;border:0;border-radius:9px;font-size:16px;cursor:pointer}
+.auth button{width:100%;margin-top:8px}
+.link{color:#1769e0;cursor:pointer}
+#app{display:none;max-width:700px;margin:auto;padding:12px}
+#users{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.user{min-width:125px;background:white;border:1px solid #ddd;border-radius:10px;padding:12px;cursor:pointer}
+#messages{height:45vh;min-height:250px;overflow-y:auto;background:white;padding:12px;border-radius:12px}
+.msg{max-width:82%;padding:11px;margin:8px;border-radius:12px;background:#e9eef7;overflow-wrap:anywhere}
+.mine{background:#1769e0;color:white;margin-left:auto}
+#sendbox{display:flex;gap:8px;margin-top:10px}
+#sendbox input{flex:1;min-width:0}
+#sendbox button{width:80px}
+small{opacity:.75}
 </style>
 </head>
 <body>
+
 <header>
 <h1>💬 COMINY</h1>
 <p>Connect • Chat • Share</p>
 </header>
-<div class="card">
-<h2>Welcome to COMINY</h2>
-<p>Your world of messaging</p>
-<input placeholder="Phone Number or Email">
-<input type="password" placeholder="Password">
-<button onclick="alert('Coming Soon')">LOGIN</button>
-<p>Create New Account</p>
+
+<div class="card auth" id="auth">
+<h2 id="authTitle">Welcome to COMINY</h2>
+<input id="name" placeholder="Your Name" style="display:none">
+<input id="email" type="email" placeholder="Email Address">
+<input id="password" type="password" placeholder="Password">
+<button id="authBtn">LOGIN</button>
+<p id="switchText">New here? <span class="link" id="switch">Create New Account</span></p>
+<p id="status"></p>
 </div>
+
+<div id="app">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2>COMINY Chat</h2>
+<button id="logout" style="background:#dc3545">Logout</button>
+</div>
+<p id="welcome"></p>
+<h3>People</h3>
+<div id="users">Loading users...</div>
+<h3 id="chatTitle">Select a person to chat</h3>
+<div id="messages"></div>
+<div id="sendbox">
+<input id="message" placeholder="Write a message..." disabled>
+<button id="send" disabled>SEND</button>
+</div>
+<p id="chatStatus"></p>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+getAuth,createUserWithEmailAndPassword,
+signInWithEmailAndPassword,onAuthStateChanged,
+signOut,updateProfile
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+getFirestore,collection,doc,setDoc,getDoc,
+onSnapshot,addDoc,query,orderBy,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey:"AIzaSyBeBY3k_MpaeJ3-fElDK3Z8wW0Fsu9GbAA",
+authDomain:"cominy-80cb1.firebaseapp.com",
+projectId:"cominy-80cb1",
+storageBucket:"cominy-80cb1.firebasestorage.app",
+messagingSenderId:"840127850597",
+appId:"1:840127850597:web:7b3416edbf06a45561fe8c",
+measurementId:"G-X1H514J783"
+};
+
+const appFirebase=initializeApp(firebaseConfig);
+const auth=getAuth(appFirebase);
+const db=getFirestore(appFirebase);
+
+const $=id=>document.getElementById(id);
+
+let registerMode=false;
+let currentUser=null;
+let selectedUser=null;
+let stopUsers=null;
+let stopMessages=null;
+
+function showStatus(msg){
+$("status").textContent=msg;
+}
+
+$("switch").onclick=()=>{
+registerMode=!registerMode;
+$("name").style.display=registerMode?"block":"none";
+$("authTitle").textContent=registerMode?"Create Account":"Welcome to COMINY";
+$("authBtn").textContent=registerMode?"REGISTER":"LOGIN";
+$("switch").textContent=registerMode?"Login":"Create New Account";
+$("switchText").firstChild.textContent=registerMode?"Already registered? ":"New here? ";
+showStatus("");
+};
+
+$("authBtn").onclick=async()=>{
+const email=$("email").value.trim();
+const password=$("password").value;
+const name=$("name").value.trim();
+
+if(!email||password.length<6){
+showStatus("Enter email and password (minimum 6 characters).");
+return;
+}
+if(registerMode&&!name){
+showStatus("Enter your name.");
+return;
+}
+
+$("authBtn").disabled=true;
+showStatus("Please wait...");
+
+try{
+if(registerMode){
+const result=await createUserWithEmailAndPassword(auth,email,password);
+await updateProfile(result.user,{displayName:name});
+
+await setDoc(doc(db,"users",result.user.uid),{
+uid:result.user.uid,
+name:name,
+email:email,
+createdAt:serverTimestamp()
+});
+}else{
+await signInWithEmailAndPassword(auth,email,password);
+}
+}catch(error){
+showStatus(error.message);
+}finally{
+$("authBtn").disabled=false;
+}
+};
+
+onAuthStateChanged(auth,async user=>{
+currentUser=user;
+
+if(user){
+$("auth").style.display="none";
+$("app").style.display="block";
+$("welcome").textContent="Welcome, "+(user.displayName||user.email);
+
+const ref=doc(db,"users",user.uid);
+const snap=await getDoc(ref);
+
+if(!snap.exists()){
+await setDoc(ref,{
+uid:user.uid,
+name:user.displayName||user.email,
+email:user.email,
+createdAt:serverTimestamp()
+});
+}
+loadUsers();
+}else{
+$("auth").style.display="block";
+$("app").style.display="none";
+if(stopUsers)stopUsers();
+if(stopMessages)stopMessages();
+selectedUser=null;
+}
+});
+
+function loadUsers(){
+if(stopUsers)stopUsers();
+
+stopUsers=onSnapshot(collection(db,"users"),snapshot=>{
+$("users").innerHTML="";
+
+snapshot.forEach(item=>{
+const person=item.data();
+if(person.uid===currentUser.uid)return;
+
+const div=document.createElement("div");
+div.className="user";
+div.textContent=(person.name||person.email||"User")+" 👤";
+div.onclick=()=>openChat(person);
+$("users").appendChild(div);
+});
+
+if(!$("users").children.length){
+$("users").textContent="No other users yet. Ask a friend to register!";
+}
+},error=>{
+$("users").textContent=error.message;
+});
+}
+
+async function openChat(person){
+selectedUser=person;
+$("chatTitle").textContent="Chat with "+(person.name||person.email);
+$("message").disabled=false;
+$("send").disabled=false;
+$("chatStatus").textContent="";
+
+const ids=[currentUser.uid,person.uid].sort();
+const chatId=ids.join("_");
+
+try{
+await setDoc(doc(db,"chats",chatId),{
+participants:ids,
+updatedAt:serverTimestamp()
+},{merge:true});
+
+if(stopMessages)stopMessages();
+
+const messagesQuery=query(
+collection(db,"chats",chatId,"messages"),
+orderBy("createdAt","asc")
+);
+
+stopMessages=onSnapshot(messagesQuery,snapshot=>{
+$("messages").innerHTML="";
+
+snapshot.forEach(item=>{
+const data=item.data();
+const bubble=document.createElement("div");
+bubble.className="msg"+(data.senderId===currentUser.uid?" mine":"");
+
+const sender=document.createElement("small");
+sender.textContent=data.senderId===currentUser.uid?"You":(person.name||person.email);
+
+const content=document.createElement("div");
+content.textContent=data.text||"";
+
+bubble.append(sender,document.createElement("br"),content);
+$("messages").appendChild(bubble);
+});
+
+$("messages").scrollTop=$("messages").scrollHeight;
+},error=>{
+$("chatStatus").textContent=error.message;
+});
+
+}catch(error){
+$("chatStatus").textContent=error.message;
+}
+}
+
+async function sendMessage(){
+const text=$("message").value.trim();
+if(!text||!selectedUser)return;
+
+const ids=[currentUser.uid,selectedUser.uid].sort();
+const chatId=ids.join("_");
+
+$("send").disabled=true;
+
+try{
+await addDoc(collection(db,"chats",chatId,"messages"),{
+text:text,
+senderId:currentUser.uid,
+createdAt:serverTimestamp()
+});
+
+await setDoc(doc(db,"chats",chatId),{
+participants:ids,
+updatedAt:serverTimestamp()
+},{merge:true});
+
+$("message").value="";
+$("chatStatus").textContent="";
+}catch(error){
+$("chatStatus").textContent=error.message;
+}finally{
+$("send").disabled=false;
+}
+}
+
+$("send").onclick=sendMessage;
+
+$("message").addEventListener("keydown",event=>{
+if(event.key==="Enter")sendMessage();
+});
+
+$("logout").onclick=()=>signOut(auth);
+</script>
 </body>
-</html>
+  </html>
+  
