@@ -1,11 +1,23 @@
+
 {
-  "background_color": "#003aff",
+  "id": "/",
+  "name": "COMINY",
+  "short_name": "COMINY",
+  "description": "COMINY - Chat, Connect and Share with friends in real time.",
+  "lang": "en",
   "dir": "ltr",
   "display": "standalone",
-  "name": "raselahmed890ra-ctrl.github",
   "orientation": "any",
   "scope": "/",
-  "short_name": "Cominy.u",
   "start_url": "/",
-  "theme_color": "#fefffd"
+  "background_color": "#F0F4FA",
+  "theme_color": "#1769E0",
+  "icons": [
+    {
+      "src": "/1797322887149.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
