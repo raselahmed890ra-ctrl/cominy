@@ -51,13 +51,9 @@ input:focus{border-color:var(--green2)}
 .msg small{display:block;color:#63736d;font-size:11px;margin-bottom:4px}
 .msg .body{white-space:pre-wrap;line-height:1.4}
 .msg time{display:block;text-align:right;color:#75847e;font-size:10px;margin-top:4px}
-#sendbox{display:flex;gap:7px;margin-top:9px;align-items:center;flex-wrap:wrap}
-#sendbox input[type="text"]{flex:1;min-width:120px;margin:0}
-#sendbox button{min-width:54px}
-.media-btn{background:#e8f5f2;color:var(--green);border:0;border-radius:10px;padding:12px 10px;font-size:18px}
-.media-preview{display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:6px}
-.msg audio{display:block;max-width:100%;width:240px;margin-top:6px}
-.upload-note{font-size:12px;color:var(--muted);margin:5px 0}
+#sendbox{display:flex;gap:8px;margin-top:9px;align-items:center}
+#sendbox input{flex:1;min-width:0;margin:0}
+#sendbox button{min-width:76px}
 .search{margin:0 0 10px}
 .info{color:var(--muted);font-size:14px;line-height:1.5}
 .feature-row{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}
@@ -107,11 +103,6 @@ footer{text-align:center;color:#829099;padding:20px;font-size:12px}
         </div>
         <div id="messages"><div class="empty">Select a person to start chatting.</div></div>
         <div id="sendbox">
-          <button class="media-btn" id="photoBtn" type="button" title="Send photo" disabled>📷</button>
-          <input id="photoInput" type="file" accept="image/*" hidden>
-          <button class="media-btn" id="videoBtn" type="button" title="Send video" disabled>🎥</button>
-          <input id="videoInput" type="file" accept="video/*" hidden>
-          <button class="media-btn" id="voiceBtn" type="button" title="Record voice message" disabled>🎙️</button>
           <input id="message" type="text" placeholder="Write a message..." disabled maxlength="2000" autocomplete="off">
           <button class="primary" id="send" disabled>Send</button>
         </div>
@@ -154,7 +145,6 @@ footer{text-align:center;color:#829099;padding:20px;font-size:12px}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,getDoc,onSnapshot,addDoc,query,orderBy,serverTimestamp,updateDoc} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-import {getStorage,ref as storageRef,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyBeBY3k_MpaeJ3-fElDK3Z8wW0Fsu9GbAA",
@@ -168,7 +158,6 @@ const firebaseConfig={
 const firebaseApp=initializeApp(firebaseConfig);
 const auth=getAuth(firebaseApp);
 const db=getFirestore(firebaseApp);
-const storage=getStorage(firebaseApp);
 const $=id=>document.getElementById(id);
 
 let registerMode=false,currentUser=null,selectedUser=null,allPeople=[];
@@ -285,7 +274,6 @@ onAuthStateChanged(auth,async user=>{
     currentUser=null;selectedUser=null;allPeople=[];
     $("messages").innerHTML='<div class="empty">Select a person to start chatting.</div>';
     $("message").disabled=true;$("send").disabled=true;
-    $("photoBtn").disabled=true;$("videoBtn").disabled=true;$("voiceBtn").disabled=true;
   }
 });
 
@@ -344,13 +332,11 @@ async function openChat(person){
     (person.email?" · "+person.email:"");
   $("chatSubtitle").style.color=isPersonOnline(person)?"#128c7e":"#829099";
   $("message").disabled=false;$("send").disabled=false;
-  $("photoBtn").disabled=false;$("videoBtn").disabled=false;$("voiceBtn").disabled=false;
   $("messages").innerHTML='<div class="empty">Loading messages...</div>';
   showChatStatus("");
   if(stopMessages){stopMessages();stopMessages=null;}
   if(stopChatMeta){stopChatMeta();stopChatMeta=null;}
   if(typingDisplayTimer){clearInterval(typingDisplayTimer);typingDisplayTimer=null;}
-  if(typingHeartbeat){clearInterval(typingHeartbeat);typingHeartbeat=null;}
   const ids=[currentUser.uid,person.uid].sort();
   const chatId=ids.join("_");
   try{
@@ -374,4 +360,26 @@ async function openChat(person){
       }
     },error=>console.warn("Typing status listener:",error));
 
-    typingDisplayTimer=setInterval(
+    typingDisplayTimer=setInterval(()=>{
+      const latestPerson=allPeople.find(p=>p.uid===person.uid)||person;
+      // Refresh Online/Offline label when no typing update is active.
+      if(!$("chatSubtitle").textContent.includes("is typing...")){
+        $("chatSubtitle").textContent=(isPersonOnline(latestPerson)?"● Online":"○ Offline")+
+          (person.email?" · "+person.email:"");
+        $("chatSubtitle").style.color=isPersonOnline(latestPerson)?"#128c7e":"#829099";
+      }
+    },5000);
+
+    const messagesQuery=query(collection(db,"chats",chatId,"messages"),orderBy("createdAt","asc"));
+    stopMessages=onSnapshot(messagesQuery,snapshot=>{
+      $("messages").innerHTML="";
+      if(snapshot.empty){$("messages").innerHTML='<div class="empty">No messages yet. Say hello!</div>';return;}
+      snapshot.forEach(item=>{
+        const data=item.data();
+        const bubble=document.createElement("div");
+        const mine=data.senderId===currentUser?.uid;
+        bubble.className="msg"+(mine?" mine":"");
+        const sender=document.createElement("small");
+        sender.textContent=mine?"You":(person.name||person.email||"Contact");
+        const content=document.createElement("div");content.className="body";content.textContent=data.text||"";
+        bubble.append(sender,c
