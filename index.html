@@ -303,12 +303,22 @@ function renderUsers(){
   });
   if(!people.length)$("users").innerHTML='<div class="empty">No people found. Ask a friend to register!</div>';
 }
+function updateSelectedPresence(){
+  if(!selectedUser)return;
+  const latest=allPeople.find(person=>person.uid===selectedUser.uid);
+  if(latest)selectedUser=latest;
+  const online=isPersonOnline(selectedUser);
+  $("chatSubtitle").textContent=(online?"● Online":"○ Offline")+
+    (selectedUser.email?" · "+selectedUser.email:"");
+  $("chatSubtitle").style.color=online?"#128c7e":"#829099";
+}
 function loadUsers(){
   if(stopUsers)stopUsers();
   stopUsers=onSnapshot(collection(db,"users"),snapshot=>{
     allPeople=[];
     snapshot.forEach(item=>{const person=item.data();if(person.uid!==currentUser?.uid)allPeople.push(person);});
     renderUsers();
+    updateSelectedPresence();
   },error=>{$("users").textContent=friendlyError(error);});
 }
 $("userSearch").addEventListener("input",renderUsers);
@@ -379,11 +389,4 @@ async function sendMessage(){
   $("send").disabled=true;
   try{
     await addDoc(collection(db,"chats",chatId,"messages"),{text,senderId,createdAt:serverTimestamp()});
-    await setDoc(doc(db,"chats",chatId),{participants:ids,updatedAt:serverTimestamp()},{merge:true});
-    if(currentUser?.uid===senderId&&selectedUser?.uid===receiverId)$("message").value="";
-    showChatStatus("");
-  }catch(error){showChatStatus(friendlyError(error));}
-  finally{$("send").disabled=!selectedUser||!currentUser;}
-}
-$("send").onclick=sendMessage;
-$("message").addEventListener("keydown",event=>{if(event.key==="Enter"){event.prevent
+    await setDoc(doc(db,"ch
