@@ -1,15 +1,21 @@
+
 {
-  "name": "Cominy",
-  "theme_color": "#ffffff",
-  "background_color": "#0506fa",
-  "short_name": "/cominy/",
-  "id": "Cominy ",
-  "categories": [
-    "entertainment",
-    "multimedia",
-    "networking",
-    "photo &amp; video",
-    "social networking"
-  ],
-  "description": "COMINY - Chat, Connect and Share with friends in real time"
+  "id": "/cominy/",
+  "name": "COMINY",
+  "short_name": "COMINY",
+  "description": "COMINY - Chat, Connect and Share with friends in real time",
+  "start_url": "/cominy/",
+  "scope": "/cominy/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F0F4FA",
+  "theme_color": "#1769E0",
+  "icons": [
+    {
+      "src": "/cominy/1797322887149.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
