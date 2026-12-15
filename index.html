@@ -144,7 +144,7 @@ footer{text-align:center;color:#829099;padding:20px;font-size:12px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import {getFirestore,collection,doc,setDoc,getDoc,onSnapshot,addDoc,query,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {getFirestore,collection,doc,setDoc,getDoc,onSnapshot,addDoc,query,orderBy,serverTimestamp,updateDoc} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyBeBY3k_MpaeJ3-fElDK3Z8wW0Fsu9GbAA",
@@ -337,17 +337,35 @@ async function openChat(person){
       snapshot.forEach(item=>{
         const data=item.data();
         const bubble=document.createElement("div");
-        bubble.className="msg"+(data.senderId===currentUser?.uid?" mine":"");
+        const mine=data.senderId===currentUser?.uid;
+        bubble.className="msg"+(mine?" mine":"");
         const sender=document.createElement("small");
-        sender.textContent=data.senderId===currentUser?.uid?"You":(person.name||person.email||"Contact");
+        sender.textContent=mine?"You":(person.name||person.email||"Contact");
         const content=document.createElement("div");content.className="body";content.textContent=data.text||"";
         bubble.append(sender,content);
-        if(data.createdAt?.toDate){
-          const time=document.createElement("time");
-          time.textContent=data.createdAt.toDate().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-          bubble.appendChild(time);
+        const time=document.createElement("time");
+        const sentTime=data.createdAt?.toDate
+          ? data.createdAt.toDate().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
+          : "";
+        if(mine){
+          const ticks=document.createElement("span");
+          ticks.textContent=data.readAt?"  ✓✓":"  ✓";
+          ticks.style.fontWeight="bold";
+          ticks.style.color=data.readAt?"#1686e8":"#75847e";
+          time.textContent=sentTime;
+          time.appendChild(ticks);
+        }else{
+          time.textContent=sentTime;
         }
+        if(sentTime||mine)bubble.appendChild(time);
         $("messages").appendChild(bubble);
+
+        // Mark incoming messages as read while this conversation is open.
+        if(!mine&&!data.readAt){
+          updateDoc(doc(db,"chats",chatId,"messages",item.id),{
+            readAt:serverTimestamp()
+          }).catch(error=>console.warn("Read receipt update:",error));
+        }
       });
       $("messages").scrollTop=$("messages").scrollHeight;
     },error=>showChatStatus(friendlyError(error)));
@@ -368,18 +386,4 @@ async function sendMessage(){
   finally{$("send").disabled=!selectedUser||!currentUser;}
 }
 $("send").onclick=sendMessage;
-$("message").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();sendMessage();}});
-$("logout").onclick=async()=>{
-  $("logout").disabled=true;
-  try{await signOut(auth);}catch(error){showChatStatus(friendlyError(error));}
-  finally{$("logout").disabled=false;}
-};
-$("refreshBtn").onclick=()=>{if(currentUser)loadUsers();};
-</script>
-<script>
-if("serviceWorker" in navigator){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.error("Service Worker Error:",error)));
-}
-</script>
-</body>
-</html>
+$("message").addEventListener("keydown",event=>{if(event.key==="Enter"){event.prevent
