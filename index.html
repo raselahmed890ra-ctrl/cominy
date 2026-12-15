@@ -161,7 +161,7 @@ const db=getFirestore(firebaseApp);
 const $=id=>document.getElementById(id);
 
 let registerMode=false,currentUser=null,selectedUser=null,allPeople=[];
-let stopUsers=null,stopMessages=null,presenceTimer=null;
+let stopUsers=null,stopMessages=null,stopChatMeta=null,presenceTimer=null,typingWriteTimer=null,typingDisplayTimer=null;
 const ONLINE_WINDOW_MS=75000;
 
 async function updateMyPresence(isOnline){
@@ -335,11 +335,41 @@ async function openChat(person){
   $("messages").innerHTML='<div class="empty">Loading messages...</div>';
   showChatStatus("");
   if(stopMessages){stopMessages();stopMessages=null;}
+  if(stopChatMeta){stopChatMeta();stopChatMeta=null;}
+  if(typingDisplayTimer){clearInterval(typingDisplayTimer);typingDisplayTimer=null;}
   const ids=[currentUser.uid,person.uid].sort();
   const chatId=ids.join("_");
   try{
     await setDoc(doc(db,"chats",chatId),{participants:ids,updatedAt:serverTimestamp()},{merge:true});
     if(!currentUser||selectedUser?.uid!==person.uid)return;
+
+    const chatRef=doc(db,"chats",chatId);
+    stopChatMeta=onSnapshot(chatRef,chatSnap=>{
+      const chatData=chatSnap.data()||{};
+      const typingInfo=chatData.typing?.[person.uid];
+      const typingUntil=typingInfo?.until||0;
+      const typingNow=typingUntil>Date.now();
+      if(typingNow){
+        $("chatSubtitle").textContent="✍️ "+(person.name||person.email||"Contact")+" is typing...";
+        $("chatSubtitle").style.color="#128c7e";
+      }else{
+        const latestPerson=allPeople.find(p=>p.uid===person.uid)||person;
+        $("chatSubtitle").textContent=(isPersonOnline(latestPerson)?"● Online":"○ Offline")+
+          (person.email?" · "+person.email:"");
+        $("chatSubtitle").style.color=isPersonOnline(latestPerson)?"#128c7e":"#829099";
+      }
+    },error=>console.warn("Typing status listener:",error));
+
+    typingDisplayTimer=setInterval(()=>{
+      const latestPerson=allPeople.find(p=>p.uid===person.uid)||person;
+      // Refresh Online/Offline label when no typing update is active.
+      if(!$("chatSubtitle").textContent.includes("is typing...")){
+        $("chatSubtitle").textContent=(isPersonOnline(latestPerson)?"● Online":"○ Offline")+
+          (person.email?" · "+person.email:"");
+        $("chatSubtitle").style.color=isPersonOnline(latestPerson)?"#128c7e":"#829099";
+      }
+    },5000);
+
     const messagesQuery=query(collection(db,"chats",chatId,"messages"),orderBy("createdAt","asc"));
     stopMessages=onSnapshot(messagesQuery,snapshot=>{
       $("messages").innerHTML="";
@@ -352,41 +382,4 @@ async function openChat(person){
         const sender=document.createElement("small");
         sender.textContent=mine?"You":(person.name||person.email||"Contact");
         const content=document.createElement("div");content.className="body";content.textContent=data.text||"";
-        bubble.append(sender,content);
-        const time=document.createElement("time");
-        const sentTime=data.createdAt?.toDate
-          ? data.createdAt.toDate().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
-          : "";
-        if(mine){
-          const ticks=document.createElement("span");
-          ticks.textContent=data.readAt?"  ✓✓":"  ✓";
-          ticks.style.fontWeight="bold";
-          ticks.style.color=data.readAt?"#1686e8":"#75847e";
-          time.textContent=sentTime;
-          time.appendChild(ticks);
-        }else{
-          time.textContent=sentTime;
-        }
-        if(sentTime||mine)bubble.appendChild(time);
-        $("messages").appendChild(bubble);
-
-        // Mark incoming messages as read while this conversation is open.
-        if(!mine&&!data.readAt){
-          updateDoc(doc(db,"chats",chatId,"messages",item.id),{
-            readAt:serverTimestamp()
-          }).catch(error=>console.warn("Read receipt update:",error));
-        }
-      });
-      $("messages").scrollTop=$("messages").scrollHeight;
-    },error=>showChatStatus(friendlyError(error)));
-  }catch(error){showChatStatus(friendlyError(error));}
-}
-
-async function sendMessage(){
-  const text=$("message").value.trim();
-  if(!text||!selectedUser||!currentUser)return;
-  const senderId=currentUser.uid,receiverId=selectedUser.uid,ids=[senderId,receiverId].sort(),chatId=ids.join("_");
-  $("send").disabled=true;
-  try{
-    await addDoc(collection(db,"chats",chatId,"messages"),{text,senderId,createdAt:serverTimestamp()});
-    await setDoc(doc(db,"ch
+        bubble.append(sender,c
