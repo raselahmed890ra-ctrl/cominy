@@ -133,6 +133,7 @@ footer{text-align:center;color:#829099;padding:20px;font-size:12px}
     <div class="card">
       <h2>Settings</h2>
       <div class="feature-row"><span class="feature-icon">👤</span><div><strong id="settingsName">Your account</strong><div class="info" id="settingsEmail"></div></div></div>
+      <div class="feature-row"><span class="feature-icon">🟢</span><div><strong>Online status</strong><div class="info">Your status updates while Cominy is open. If the app closes unexpectedly, it may take about a minute to show Offline.</div></div></div>
       <div class="feature-row"><span class="feature-icon">🔒</span><div><strong>Account security</strong><div class="info">Your account is managed by Firebase Authentication.</div></div></div>
       <button class="danger full" id="logout">Log out</button>
     </div>
@@ -160,7 +161,39 @@ const db=getFirestore(firebaseApp);
 const $=id=>document.getElementById(id);
 
 let registerMode=false,currentUser=null,selectedUser=null,allPeople=[];
-let stopUsers=null,stopMessages=null;
+let stopUsers=null,stopMessages=null,presenceTimer=null;
+const ONLINE_WINDOW_MS=75000;
+
+async function updateMyPresence(isOnline){
+  if(!currentUser)return;
+  try{
+    await setDoc(doc(db,"users",currentUser.uid),{
+      isOnline,
+      lastSeen:serverTimestamp()
+    },{merge:true});
+  }catch(error){
+    console.warn("Presence update:",error);
+  }
+}
+function startPresence(){
+  if(presenceTimer)clearInterval(presenceTimer);
+  updateMyPresence(true);
+  presenceTimer=setInterval(()=>updateMyPresence(true),30000);
+}
+function stopPresence(){
+  if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
+  updateMyPresence(false);
+}
+function isPersonOnline(person){
+  const lastSeen=person.lastSeen?.toMillis?.();
+  return Boolean(person.isOnline&&lastSeen&&Date.now()-lastSeen<ONLINE_WINDOW_MS);
+}
+window.addEventListener("pagehide",()=>{if(currentUser)updateMyPresence(false);});
+document.addEventListener("visibilitychange",()=>{
+  if(!currentUser)return;
+  if(document.visibilityState==="visible")updateMyPresence(true);
+  else updateMyPresence(false);
+});
 
 function showStatus(message){$("status").textContent=message}
 function showChatStatus(message){$("chatStatus").textContent=message}
@@ -226,6 +259,7 @@ onAuthStateChanged(auth,async user=>{
     $("welcome").textContent="Welcome, "+(user.displayName||user.email);
     $("settingsName").textContent=user.displayName||"COMINY user";
     $("settingsEmail").textContent=user.email||"";
+    startPresence();
     try{
       const userRef=doc(db,"users",user.uid);
       const userSnap=await getDoc(userRef);
@@ -236,6 +270,7 @@ onAuthStateChanged(auth,async user=>{
     $("auth").style.display="block";$("app").style.display="none";
     if(stopUsers){stopUsers();stopUsers=null;}
     if(stopMessages){stopMessages();stopMessages=null;}
+    stopPresence();
     currentUser=null;selectedUser=null;allPeople=[];
     $("messages").innerHTML='<div class="empty">Select a person to start chatting.</div>';
     $("message").disabled=true;$("send").disabled=true;
@@ -251,9 +286,18 @@ function renderUsers(){
     button.className="person"+(selectedUser?.uid===person.uid?" active":"");
     const avatar=document.createElement("span");avatar.className="avatar";
     avatar.textContent=(person.name||person.email||"U").trim().charAt(0).toUpperCase();
+    const details=document.createElement("span");
     const name=document.createElement("span");name.className="person-name";
     name.textContent=person.name||person.email||"COMINY user";
-    button.append(avatar,name);
+    const presence=document.createElement("small");
+    presence.className="presence-label";
+    const online=isPersonOnline(person);
+    presence.textContent=online?"● Online":"○ Offline";
+    presence.style.color=online?"#128c7e":"#829099";
+    presence.style.display="block";
+    presence.style.marginTop="4px";
+    details.append(name,presence);
+    button.append(avatar,details);
     button.onclick=()=>openChat(person);
     $("users").appendChild(button);
   });
@@ -274,7 +318,9 @@ async function openChat(person){
   selectedUser=person;renderUsers();
   $("chatTitle").textContent=person.name||person.email||"COMINY user";
   $("chatAvatar").textContent=(person.name||person.email||"U").trim().charAt(0).toUpperCase();
-  $("chatSubtitle").textContent=person.email||"COMINY contact";
+  $("chatSubtitle").textContent=(isPersonOnline(person)?"● Online":"○ Offline")+
+    (person.email?" · "+person.email:"");
+  $("chatSubtitle").style.color=isPersonOnline(person)?"#128c7e":"#829099";
   $("message").disabled=false;$("send").disabled=false;
   $("messages").innerHTML='<div class="empty">Loading messages...</div>';
   showChatStatus("");
