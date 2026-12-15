@@ -141,6 +141,24 @@ footer{text-align:center;color:#829099;padding:20px;font-size:12px}
 </main>
 <footer>COMINY © 2026 | Connect • Chat • Share</footer>
 
+<script>
+window.addEventListener("error", function(e) {
+  const status = document.getElementById("status");
+  if (status) {
+    status.textContent = "JavaScript Error: " +
+      (e.message || "Firebase script failed to load");
+  }
+}, true);
+
+window.addEventListener("unhandledrejection", function(e) {
+  const status = document.getElementById("status");
+  if (status) {
+    status.textContent = "Firebase Error: " +
+      (e.reason?.message || String(e.reason));
+  }
+});
+</script>
+  
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
