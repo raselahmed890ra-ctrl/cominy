@@ -1,7 +1,12 @@
+
 {
-  "name": "Cominy",
-  "theme_color": "#ffffff",
-  "background_color": "#0506fa",
-  "short_name": "/cominy/",
-  "id": "Cominy "
+  "name": "COMINY",
+  "short_name": "COMINY",
+  "id": "/cominy/",
+  "start_url": "/cominy/",
+  "scope": "/cominy/",
+  "display": "standalone",
+  "theme_color": "#1769E0",
+  "background_color": "#F0F4FA",
+  "description": "COMINY - Connect, Chat and Share"
 }
