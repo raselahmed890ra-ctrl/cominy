@@ -1,12 +1,11 @@
 
 {
-  "name": "COMINY",
-  "short_name": "COMINY",
-  "id": "/cominy/",
-  "start_url": "/cominy/",
-  "scope": "/cominy/",
+  "name": "Cominy",
+  "short_name": "Cominy",
+  "description": "Cominy is a social messaging platform.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "theme_color": "#1769E0",
-  "background_color": "#F0F4FA",
-  "description": "COMINY - Connect, Chat and Share"
+  "background_color": "#ffffff",
+  "theme_color": "#1769E0"
 }
