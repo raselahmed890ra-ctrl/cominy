@@ -74,6 +74,15 @@ nav .plus{flex:0 0 58px;height:58px;margin-top:-26px;border-radius:18px;backgrou
 .bar .ic{background:none;font-size:23px;padding:4px 6px;color:var(--muted)}
 .bar .go{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--p));color:#fff;font-size:21px}
 .bar .go.rec{background:#e5484d}
+#call{position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,#4a2bc4,#1d1250);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#call.aud #rv{opacity:0;pointer-events:none}
+#lv{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:96px;height:132px;object-fit:cover;border-radius:12px;border:2px solid #fff;background:#222;z-index:2}
+.ci{position:relative;z-index:1;text-align:center;display:flex;flex-direction:column;gap:6px;text-shadow:0 1px 4px #0008}
+.ci b{font-size:24px}.ci i{font-size:54px;font-style:normal}
+.cb{position:relative;z-index:1;display:flex;gap:22px}
+.cb button{width:64px;height:64px;border-radius:50%;font-size:26px;background:#ffffff33;color:#fff}
+.cb .r{background:#e5484d}.cb .g{background:#2fb344}
 @media(min-width:700px){body{background:#e9e3f7}}
 </style>
 </head>
@@ -117,7 +126,7 @@ nav .plus{flex:0 0 58px;height:58px;margin-top:-26px;border-radius:18px;backgrou
   </section>
 
   <section class="screen" id="s-calls">
-    <div class="card"><h2>Calls</h2><p class="info">Audio ও video calling এখনো যুক্ত হয়নি। এটি পরের আপডেটে আসবে।</p></div>
+    <div class="card"><h2>Calls</h2><p class="info">কল করতে কারও চ্যাট খুলে উপরে 📞 (অডিও) বা 📹 (ভিডিও) চাপুন।</p></div>
   </section>
 
   <section class="screen" id="s-profile">
@@ -171,10 +180,17 @@ nav .plus{flex:0 0 58px;height:58px;margin-top:-26px;border-radius:18px;backgrou
   <input type="file" id="videoI" accept="video/*" hidden>
 </div>
 
+<div id="call" hidden>
+  <video id="rv" autoplay playsinline></video>
+  <video id="lv" autoplay playsinline muted></video>
+  <div class="ci"><i>💬</i><b id="callName"></b><span id="callTxt"></span></div>
+  <div class="cb"><button id="callMute" aria-label="Mute">🎤</button><button id="callAcc" class="g" aria-label="Accept" hidden>✔</button><button id="callEnd" class="r" aria-label="End call">✖</button></div>
+</div>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import {initializeFirestore,getFirestore,persistentLocalCache,collection,doc,setDoc,onSnapshot,addDoc,query,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,collection,doc,setDoc,onSnapshot,addDoc,query,orderBy,serverTimestamp,where,updateDoc} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyBeBY3k_MpaeJ3-fElDK3Z8wW0Fsu9GbAA",
@@ -297,116 +313,8 @@ function openChat(p){
   },e=>toast($("cs"),fe(e)));
 }
 $("back").onclick=()=>{$("chat").hidden=true;unM&&unM();unM=null;sel=null};
-const soon=()=>toast($("cs"),"Calling পরের আপডেটে আসবে।");
-$("callA").onclick=soon;$("callV").onclick=soon;
+$("callA").onclick=()=>startCall("audio");$("callV").onclick=()=>startCall("video");
 $("emoji").onclick=()=>{const e=["❤️","😂","😍","🙏","👍","🌹"];$("msg").value+=e[Math.floor(Math.random()*e.length)];$("msg").dispatchEvent(new Event("input"))};
 
 async function send(data){
   if(!sel)return;
-  try{await addDoc(collection(db,"chats",chatId(sel),"messages"),{from:me.uid,name:mine.name||me.displayName||"",createdAt:serverTimestamp(),...data})}
-  catch(e){toast($("cs"),fe(e))}
-}
-function micOrSend(){$("go").textContent=$("msg").value.trim()?"➤":"🎙"}
-$("msg").oninput=micOrSend;
-$("msg").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
-async function sendFile(file,type,max){
-  if(!file)return;
-  if(file.size>max*1048576){toast($("cs"),`ফাইল সর্বোচ্চ ${max} MB হতে পারে।`);return}
-  toast($("cs"),"Uploading...");
-  try{const url=await cloud(file);await send({type,url,text:""});toast($("cs"),"")}catch(e){toast($("cs"),e.message)}
-}
-$("photoB").onclick=()=>$("photoI").click();$("videoB").onclick=()=>$("videoI").click();
-$("photoI").onchange=async e=>{await sendFile(e.target.files[0],"image",10);e.target.value=""};
-$("videoI").onchange=async e=>{await sendFile(e.target.files[0],"video",100);e.target.value=""};
-
-$("go").onclick=async()=>{
-  const t=$("msg").value.trim();
-  if(t){$("msg").value="";micOrSend();await send({type:"text",text:t});return}
-  if(rec&&rec.state==="recording"){rec.stop();return}
-  try{
-    const s=await navigator.mediaDevices.getUserMedia({audio:true});
-    chunks=[];rec=new MediaRecorder(s);
-    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    rec.onstop=async()=>{
-      s.getTracks().forEach(x=>x.stop());$("go").classList.remove("rec");micOrSend();
-      const blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
-      await sendFile(new File([blob],"voice."+(blob.type.includes("mp4")?"m4a":"webm"),{type:blob.type}),"audio",15);
-    };
-    rec.start();$("go").classList.add("rec");$("go").textContent="■";toast($("cs"),"Recording... আবার চাপলে পাঠানো হবে।");
-  }catch(e){toast($("cs"),"মাইক্রোফোনের অনুমতি দিন।")}
-};
-
-/* ---------- status ---------- */
-async function postStory(image){
-  const text=$("stText").value.trim();
-  if(!text&&!image){toast($("stErr"),"কিছু লিখুন বা ছবি দিন।");return}
-  try{
-    await addDoc(collection(db,"stories"),{uid:me.uid,name:mine.name||me.displayName||"",photoURL:mine.photoURL||"",text,image:image||"",createdAt:serverTimestamp()});
-    $("stText").value="";toast($("stErr"),"");
-  }catch(e){toast($("stErr"),fe(e))}
-}
-$("stPost").onclick=()=>postStory("");
-$("stPhotoBtn").onclick=()=>$("stFile").click();
-$("stFile").onchange=async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f)return;
-  toast($("stErr"),"Uploading...");
-  try{await postStory(await cloud(f))}catch(err){toast($("stErr"),err.message)}
-};
-function drawStories(snap){
-  const box=$("stories");box.innerHTML="";const lim=Date.now()-864e5;let n=0;
-  snap.forEach(d=>{
-    const s=d.data(),t=s.createdAt?.toDate?s.createdAt.toDate().getTime():Date.now();
-    if(t<lim)return;n++;
-    const w=document.createElement("div");w.className="story";
-    const h=document.createElement("b");h.textContent=s.name||"User";
-    const tm=document.createElement("time");tm.textContent=" "+hhmm(s.createdAt);
-    w.append(h,tm);
-    if(s.text){const p=document.createElement("div");p.textContent=s.text;p.style.whiteSpace="pre-wrap";w.append(p)}
-    if(s.image){const i=document.createElement("img");i.src=s.image;i.loading="lazy";w.append(i)}
-    box.append(w);
-  });
-  if(!n)box.innerHTML='<div class="empty">No status yet.</div>';
-}
-
-/* ---------- profile ---------- */
-function drawProfile(){
-  avatar($("myAv"),mine);
-  $("pName").textContent=mine.name||me.displayName||"Your account";
-  $("pSub").textContent="COMINY User"+(mine.phone?" • "+mine.phone:me.email&&!me.email.endsWith("@phone.cominy.app")?" • "+me.email:"");
-  $("pAbout").textContent=mine.about||"Hey there! I am using COMINY";
-}
-$("editBtn").onclick=()=>{$("editCard").hidden=!$("editCard").hidden;$("eName").value=mine.name||"";$("eAbout").value=mine.about||""};
-$("pPhotoBtn").onclick=()=>$("pFile").click();
-$("pFile").onchange=async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f)return;
-  toast($("pErr"),"Uploading...");
-  try{const url=await cloud(f);await setDoc(doc(db,"users",me.uid),{photoURL:url},{merge:true});toast($("pErr"),"Photo updated ✓")}
-  catch(err){toast($("pErr"),err.message)}
-};
-$("pSave").onclick=async()=>{
-  const name=$("eName").value.trim(),about=$("eAbout").value.trim();
-  if(!name){toast($("pErr"),"নাম লিখুন।");return}
-  try{
-    await setDoc(doc(db,"users",me.uid),{name,about},{merge:true});
-    await updateProfile(me,{displayName:name});toast($("pErr"),"Saved ✓");$("editCard").hidden=true;
-  }catch(e){toast($("pErr"),fe(e))}
-};
-$("logout").onclick=()=>signOut(auth);
-
-/* ---------- session ---------- */
-onAuthStateChanged(auth,u=>{
-  unU&&unU();unS&&unS();unM&&unM();unU=unS=unM=null;
-  if(!u){me=null;mine={};$("app").hidden=true;$("chat").hidden=true;$("auth").hidden=false;return}
-  me=u;$("auth").hidden=true;$("app").hidden=false;go("s-chats");
-  mine={name:u.displayName||"",email:u.email||""};drawProfile();
-  unU=onSnapshot(collection(db,"users"),snap=>{
-    people=[];
-    snap.forEach(d=>{const p={uid:d.id,...d.data()};if(d.id===u.uid){mine=p;drawProfile()}else people.push(p)});
-    people.sort((a,b)=>(a.name||"").localeCompare(b.name||""));drawPeople();
-  },e=>{$("users").innerHTML='<div class="empty"></div>';$("users").firstChild.textContent=fe(e)});
-  unS=onSnapshot(query(collection(db,"stories"),orderBy("createdAt","desc")),drawStories,()=>{});
-  setDoc(doc(db,"users",u.uid),{uid:u.uid,email:u.email&&!u.email.endsWith("@phone.cominy.app")?u.email:"",name:u.displayName||""},{merge:true}).catch(()=>{});
-});
-</script>
-</body>
-</html>
