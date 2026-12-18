@@ -318,3 +318,213 @@ $("emoji").onclick=()=>{const e=["❤️","😂","😍","🙏","👍","🌹"];$(
 
 async function send(data){
   if(!sel)return;
+  try{await addDoc(collection(db,"chats",chatId(sel),"messages"),{from:me.uid,name:mine.name||me.displayName||"",createdAt:serverTimestamp(),...data})}
+  catch(e){toast($("cs"),fe(e))}
+}
+function micOrSend(){$("go").textContent=$("msg").value.trim()?"➤":"🎙"}
+$("msg").oninput=micOrSend;
+$("msg").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+async function sendFile(file,type,max){
+  if(!file)return;
+  if(file.size>max*1048576){toast($("cs"),`ফাইল সর্বোচ্চ ${max} MB হতে পারে।`);return}
+  toast($("cs"),"Uploading...");
+  try{const url=await cloud(file);await send({type,url,text:""});toast($("cs"),"")}
+  catch(e){
+    if(type==="image"){try{const url=await shrink(file,1024);await send({type,url,text:""});toast($("cs"),"");return}catch(x){}}
+    toast($("cs"),(type==="image"?"ছবি":type==="video"?"ভিডিও":"ভয়েস")+" পাঠানো যায়নি: "+e.message+" (Cloudinary-তে cominy_uploads Preset 'Unsigned' কিনা দেখুন)");
+  }
+}
+$("photoB").onclick=()=>$("photoI").click();$("videoB").onclick=()=>$("videoI").click();
+$("photoI").onchange=async e=>{await sendFile(e.target.files[0],"image",10);e.target.value=""};
+$("videoI").onchange=async e=>{await sendFile(e.target.files[0],"video",100);e.target.value=""};
+
+$("go").onclick=async()=>{
+  const t=$("msg").value.trim();
+  if(t){$("msg").value="";micOrSend();await send({type:"text",text:t});return}
+  if(rec&&rec.state==="recording"){rec.stop();return}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:true});
+    chunks=[];rec=new MediaRecorder(s);
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=async()=>{
+      s.getTracks().forEach(x=>x.stop());$("go").classList.remove("rec");micOrSend();
+      const blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
+      await sendFile(new File([blob],"voice."+(blob.type.includes("mp4")?"m4a":"webm"),{type:blob.type}),"audio",15);
+    };
+    rec.start();$("go").classList.add("rec");$("go").textContent="■";toast($("cs"),"Recording... আবার চাপলে পাঠানো হবে।");
+  }catch(e){toast($("cs"),"মাইক্রোফোনের অনুমতি দিন।")}
+};
+
+/* ---------- status ---------- */
+async function postStory(image){
+  const text=$("stText").value.trim();
+  if(!text&&!image){toast($("stErr"),"কিছু লিখুন বা ছবি দিন।");return}
+  try{
+    await addDoc(collection(db,"stories"),{uid:me.uid,name:mine.name||me.displayName||"",photoURL:mine.photoURL||"",text,image:image||"",createdAt:serverTimestamp()});
+    $("stText").value="";toast($("stErr"),"");
+  }catch(e){toast($("stErr"),fe(e))}
+}
+$("stPost").onclick=()=>postStory("");
+$("stPhotoBtn").onclick=()=>$("stFile").click();
+$("stFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  toast($("stErr"),"Uploading...");
+  try{await postStory(await cloud(f).catch(()=>shrink(f,900)))}catch(err){toast($("stErr"),err.message)}
+};
+function drawStories(snap){
+  const box=$("stories");box.innerHTML="";const lim=Date.now()-864e5;let n=0;
+  snap.forEach(d=>{
+    const s=d.data(),t=s.createdAt?.toDate?s.createdAt.toDate().getTime():Date.now();
+    if(t<lim)return;n++;
+    const w=document.createElement("div");w.className="story";
+    const h=document.createElement("b");h.textContent=s.name||"User";
+    const tm=document.createElement("time");tm.textContent=" "+hhmm(s.createdAt);
+    w.append(h,tm);
+    if(s.text){const p=document.createElement("div");p.textContent=s.text;p.style.whiteSpace="pre-wrap";w.append(p)}
+    if(s.image){const i=document.createElement("img");i.src=s.image;i.loading="lazy";w.append(i)}
+    box.append(w);
+  });
+  if(!n)box.innerHTML='<div class="empty">No status yet.</div>';
+}
+
+/* ---------- profile ---------- */
+function drawProfile(){
+  avatar($("myAv"),mine);
+  $("pName").textContent=mine.name||me.displayName||"Your account";
+  $("pSub").textContent="COMINY User"+(mine.phone?" • "+mine.phone:me.email&&!me.email.endsWith("@phone.cominy.app")?" • "+me.email:"");
+  $("pAbout").textContent=mine.about||"Hey there! I am using COMINY";
+}
+$("editBtn").onclick=()=>{$("editCard").hidden=!$("editCard").hidden;$("eName").value=mine.name||"";$("eAbout").value=mine.about||""};
+$("pPhotoBtn").onclick=()=>$("pFile").click();
+$("pFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  toast($("pErr"),"Uploading...");
+  try{const url=await cloud(f).catch(()=>shrink(f,256));await setDoc(doc(db,"users",me.uid),{photoURL:url},{merge:true});toast($("pErr"),"Photo updated ✓")}
+  catch(err){toast($("pErr"),err.message)}
+};
+$("pSave").onclick=async()=>{
+  const name=$("eName").value.trim(),about=$("eAbout").value.trim();
+  if(!name){toast($("pErr"),"নাম লিখুন।");return}
+  try{
+    await setDoc(doc(db,"users",me.uid),{name,about},{merge:true});
+    await updateProfile(me,{displayName:name});toast($("pErr"),"Saved ✓");$("editCard").hidden=true;
+  }catch(e){toast($("pErr"),fe(e))}
+};
+$("logout").onclick=()=>signOut(auth);
+
+/* ---------- image shrink (fallback when Cloudinary fails) ---------- */
+function shrink(file,max){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height)),w=Math.round(img.width*k),h=Math.round(img.height*k);
+      const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(u);
+      let q=.75,d=c.toDataURL("image/jpeg",q);
+      while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL("image/jpeg",q)}
+      d.length>900000?rej(new Error("ছবি অনেক বড়")):res(d);
+    };
+    img.onerror=()=>rej(new Error("ছবি পড়া যায়নি"));img.src=u;
+  });
+}
+
+/* ---------- audio / video calls (WebRTC + Firestore signaling) ---------- */
+const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]};
+let pc=null,stream=null,callRef=null,unCall=null,unCand=null,unC=null,callTimer=null,incoming=null,muted=false;
+const cu=t=>{$("callTxt").textContent=t};
+function showCall(name,txt,inc,type){
+  $("call").hidden=false;$("call").classList.toggle("aud",type!=="video");
+  $("callName").textContent=name;cu(txt);$("callAcc").hidden=!inc;$("callMute").hidden=inc;
+}
+async function media(type){
+  stream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});
+  $("lv").srcObject=stream;$("lv").hidden=type!=="video";
+}
+function mkPc(role){
+  pc=new RTCPeerConnection(ICE);
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{$("rv").srcObject=e.streams[0];$("rv").play?.().catch(()=>{})};
+  pc.onicecandidate=e=>{e.candidate&&addDoc(collection(callRef,role+"Candidates"),e.candidate.toJSON()).catch(()=>{})};
+  pc.onconnectionstatechange=()=>{
+    if(pc?.connectionState==="connected")cu("Connected ✓");
+    if(["failed","disconnected"].includes(pc?.connectionState))cu("সংযোগ দুর্বল...");
+  };
+}
+const watchCands=(ref,sub)=>onSnapshot(collection(ref,sub),q=>q.docChanges().forEach(c=>{c.type==="added"&&pc&&pc.addIceCandidate(c.doc.data()).catch(()=>{})}));
+
+async function startCall(type){
+  if(!sel||pc)return;
+  if(!navigator.mediaDevices){toast($("cs"),"এই ব্রাউজারে কল সমর্থিত নয় (HTTPS লাগবে)।");return}
+  try{
+    await media(type);
+    showCall(sel.name||"User","Calling...",false,type);
+    callRef=doc(collection(db,"calls"));
+    mkPc("caller");
+    const off=await pc.createOffer();await pc.setLocalDescription(off);
+    await setDoc(callRef,{from:me.uid,to:sel.uid,fromName:mine.name||me.displayName||"User",type,status:"ringing",offer:{type:off.type,sdp:off.sdp},createdAt:serverTimestamp()});
+    let got=false;
+    unCall=onSnapshot(callRef,async s=>{
+      const d=s.data();if(!d||!pc)return;
+      if(d.answer&&!got){got=true;clearTimeout(callTimer);await pc.setRemoteDescription(d.answer);cu("Connecting...");unCand=watchCands(callRef,"calleeCandidates")}
+      if(["ended","declined","missed"].includes(d.status)){cu(d.status==="declined"?"Call declined":"Call ended");setTimeout(()=>hangup(false),800)}
+    });
+    callTimer=setTimeout(()=>{callRef&&updateDoc(callRef,{status:"missed"}).catch(()=>{});cu("No answer");setTimeout(()=>hangup(false),800)},45000);
+  }catch(e){
+    toast($("cs"),e.name==="NotAllowedError"?"মাইক/ক্যামেরার অনুমতি দিন।":"কল শুরু করা যায়নি: "+(e.message||e.code));
+    hangup(false);
+  }
+}
+function listenCalls(){
+  unC=onSnapshot(query(collection(db,"calls"),where("to","==",me.uid),where("status","==","ringing")),snap=>{
+    snap.docChanges().forEach(c=>{
+      if(c.type!=="added")return;
+      const d=c.doc.data(),age=d.createdAt?.toDate?Date.now()-d.createdAt.toDate().getTime():0;
+      if(age>45000)return;
+      if(pc||incoming){updateDoc(c.doc.ref,{status:"declined"}).catch(()=>{});return}
+      incoming={ref:c.doc.ref,d};callRef=c.doc.ref;
+      showCall(d.fromName||"User",d.type==="video"?"Incoming video call...":"Incoming audio call...",true,d.type);
+      navigator.vibrate?.([300,200,300]);
+      unCall=onSnapshot(c.doc.ref,s=>{const x=s.data();if(x&&["ended","missed","declined"].includes(x.status))hangup(false)});
+    });
+  },()=>{});
+}
+$("callAcc").onclick=async()=>{
+  if(!incoming)return;const {ref,d}=incoming;
+  try{
+    await media(d.type);$("callAcc").hidden=true;$("callMute").hidden=false;cu("Connecting...");
+    mkPc("callee");
+    await pc.setRemoteDescription(d.offer);
+    const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+    await updateDoc(ref,{answer:{type:ans.type,sdp:ans.sdp},status:"active"});
+    unCand=watchCands(ref,"callerCandidates");
+  }catch(e){alert("কল ধরা যায়নি: "+(e.name==="NotAllowedError"?"মাইক/ক্যামেরার অনুমতি দিন।":(e.message||e.name)));hangup(true)}
+};
+$("callEnd").onclick=()=>hangup(true);
+$("callMute").onclick=()=>{muted=!muted;stream?.getAudioTracks().forEach(t=>t.enabled=!muted);$("callMute").textContent=muted?"🔇":"🎤"};
+function hangup(notify){
+  clearTimeout(callTimer);
+  if(notify&&callRef)updateDoc(callRef,{status:incoming&&!pc?"declined":"ended"}).catch(()=>{});
+  unCall&&unCall();unCand&&unCand();unCall=unCand=null;
+  pc&&pc.close();pc=null;
+  stream&&stream.getTracks().forEach(t=>t.stop());stream=null;
+  $("rv").srcObject=null;$("lv").srcObject=null;$("call").hidden=true;
+  callRef=null;incoming=null;muted=false;$("callMute").textContent="🎤";
+}
+
+/* ---------- session ---------- */
+onAuthStateChanged(auth,u=>{
+  unU&&unU();unS&&unS();unM&&unM();unU=unS=unM=null;unC&&unC();unC=null;hangup(false);
+  if(!u){me=null;mine={};$("app").hidden=true;$("chat").hidden=true;$("auth").hidden=false;return}
+  me=u;$("auth").hidden=true;$("app").hidden=false;go("s-chats");listenCalls();
+  mine={name:u.displayName||"",email:u.email||""};drawProfile();
+  unU=onSnapshot(collection(db,"users"),snap=>{
+    people=[];
+    snap.forEach(d=>{const p={uid:d.id,...d.data()};if(d.id===u.uid){mine=p;drawProfile()}else people.push(p)});
+    people.sort((a,b)=>(a.name||"").localeCompare(b.name||""));drawPeople();
+  },e=>{$("users").innerHTML='<div class="empty"></div>';$("users").firstChild.textContent=fe(e)});
+  unS=onSnapshot(query(collection(db,"stories"),orderBy("createdAt","desc")),drawStories,()=>{});
+  setDoc(doc(db,"users",u.uid),{uid:u.uid,email:u.email&&!u.email.endsWith("@phone.cominy.app")?u.email:"",name:u.displayName||""},{merge:true}).catch(()=>{});
+});
+</script>
+</body>
+</html>
