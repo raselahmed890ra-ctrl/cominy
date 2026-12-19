@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4527a0">
+<meta name="description" content="COMINY - আমার জগৎ">
+<meta name="mobile-web-app-capable" content="yes">
+<title>COMINY</title>
+<style>
+:root{--p:#4a2bc4;--p2:#6a4df4;--p3:#ede7ff;--bg:#faf8ff;--ink:#1d1a2b;--muted:#6f6a85;--line:#e6e0f2;--teal:#14587a;--mine:#dcf8c6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali",system-ui,Arial,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0}
+[hidden]{display:none!important}
+input,textarea{width:100%;padding:13px 14px;border:1px solid #d8d0ee;border-radius:10px;background:#fff;font-size:16px;outline:none;margin:6px 0}
+input:focus,textarea:focus{border-color:var(--p2);box-shadow:0 0 0 3px #6a4df41f}
+.btn{background:linear-gradient(135deg,var(--p2),var(--p));color:#fff;border-radius:10px;padding:13px 16px;font-weight:700;width:100%}
+.btn.soft{background:var(--p3);color:var(--p)}.btn.red{background:#e5484d}
+.btn:disabled{opacity:.5}
+.wave{background:linear-gradient(160deg,#7c5cf6,#4a2bc4);color:#fff;border-radius:0 0 50% 50%/0 0 28px 28px;padding:calc(18px + env(safe-area-inset-top)) 16px 26px;text-align:center}
+.logo{font-size:34px;font-weight:900;letter-spacing:1px;margin:0}
+.tag{font-size:14px;opacity:.9;margin:2px 0 0}
+/* auth */
+#auth{max-width:440px;margin:auto;min-height:100%;background:#fff}
+#auth .box{padding:18px 18px 30px}
+.seg{display:flex;gap:8px;margin-bottom:10px}
+.seg button{flex:1;padding:12px;border-radius:10px;background:var(--p3);color:var(--p);font-weight:700}
+.seg button.on{background:var(--p);color:#fff}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:10px;background:none;font-size:20px;padding:6px}
+.msg-err{color:#d32f2f;font-size:13px;min-height:18px;overflow-wrap:anywhere}
+.sw{text-align:center;font-size:14px}.link{color:var(--p2);font-weight:700;cursor:pointer}
+/* app */
+#app{max-width:520px;margin:auto;min-height:100%;padding-bottom:84px;background:var(--bg)}
+.screen{display:none;padding:12px}.screen.on{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #4a2bc41a}
+h2{margin:0 0 10px;color:var(--p);font-size:18px}
+.net{font-size:12px;color:var(--muted);text-align:center;margin:0 0 8px}
+.person{display:flex;align-items:center;gap:12px;width:100%;background:none;padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
+.person:active{background:var(--p3)}
+.person b{display:block;font-size:15px}.person small{color:var(--muted);font-size:12px}
+.av{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:linear-gradient(135deg,#9575cd,#5e35b1) center/cover;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.av.big{width:104px;height:104px;flex-basis:104px;font-size:42px;border:4px solid #fff;box-shadow:0 2px 10px #4a2bc455}
+.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:14px}
+.info{color:var(--muted);font-size:13px;line-height:1.5}
+.row{display:flex;gap:8px}
+.story{padding:10px 0;border-bottom:1px solid var(--line)}.story:last-child{border:0}
+.story img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin-top:6px}
+.story time{font-size:11px;color:var(--muted)}
+.story .sh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prof{text-align:center;display:flex;flex-direction:column;align-items:center}
+.pline{background:var(--p3);border-radius:10px;padding:10px 14px;width:100%;margin:8px 0;font-size:14px}
+.dev{text-align:center;color:var(--muted);font-size:12px;margin:14px 0 4px}
+/* bottom nav */
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:#fff;display:flex;align-items:flex-end;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px #4a2bc422;z-index:10}
+nav button{background:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:4px 0}
+nav button span{font-size:22px}nav button.on{color:var(--p);font-weight:700}
+nav .plus{flex:0 0 58px;height:58px;margin-top:-26px;border-radius:18px;background:linear-gradient(135deg,var(--p2),var(--p));color:#fff;font-size:32px;justify-content:center;box-shadow:0 4px 12px #4a2bc477}
+/* chat */
+#chat{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#ece8f4;max-width:620px;margin:auto}
+.ch{background:var(--teal);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px}
+.ch .t{flex:1;min-width:0}.ch b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch small{opacity:.85}
+.ch button{background:none;color:#fff;font-size:22px;padding:6px 8px}
+#msgs{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.m{max-width:82%;padding:8px 11px 5px;border-radius:4px 14px 14px 14px;background:#fff;align-self:flex-start;overflow-wrap:anywhere;box-shadow:0 1px 2px #0002}
+.m.me{background:var(--mine);align-self:flex-end;border-radius:14px 4px 14px 14px}
+.m .tx{white-space:pre-wrap;line-height:1.4}
+.m .ft{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:3px}
+.m time{font-size:10px;color:#7a7590}
+.del{background:#0000000d;color:#c0392b;font-size:12px;font-weight:700;padding:4px 9px;border-radius:12px}
+.del:active{background:#e5484d33}
+.m img,.m video{display:block;max-width:100%;max-height:300px;border-radius:9px;margin-bottom:3px}
+.m audio{width:220px;max-width:100%}
+#cs{color:#d32f2f;font-size:12px;padding:0 12px;overflow-wrap:anywhere}
+#emo{display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px;background:#f6f3fc;border-top:1px solid var(--line)}
+#emo button{background:none;font-size:24px;padding:4px 6px}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#f6f3fc}
+.bar input{flex:1;margin:0;border-radius:24px;border:0;height:46px}
+.bar .ic{background:none;font-size:23px;padding:4px 6px;color:var(--muted)}
+.bar .go{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--p));color:#fff;font-size:21px}
+.bar .go.rec{background:#e5484d}
+/* confirm dialog */
+#dlg{position:fixed;inset:0;z-index:80;background:#1d1a2b99;display:flex;align-items:center;justify-content:center;padding:20px}
+.dbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:340px;box-shadow:0 8px 30px #0004}
+.dbox p{margin:0 0 14px;font-size:15px;line-height:1.5}
+.dbox .col{display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.hrow:last-child{border:0}
+.hrow .t{flex:1;min-width:0}
+.hrow b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow small{color:var(--muted);font-size:12px}
+.hrow small.bad{color:#d32f2f}
+.hrow .act{background:none;font-size:21px;padding:6px}
+.hhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.hhead h2{margin:0}
+.hhead button{background:var(--p3);color:var(--p);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}
+/* call */
+#call{position:fixed;inset:0;z-index:70;background:#1b1240;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;max-width:620px;margin:auto;overflow:hidden}
+#cRemote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1b1240}
+#cLocal{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:96px;height:136px;object-fit:cover;border-radius:12px;border:2px solid #fff;background:#000;z-index:2;transform:scaleX(-1)}
+.cinfo{position:relative;z-index:1;text-align:center;padding:calc(70px + env(safe-area-inset-top)) 20px 0;text-shadow:0 1px 6px #0008}
+.cinfo .av{margin:0 auto 12px;width:110px;height:110px;flex-basis:110px;font-size:44px;border:4px solid #ffffff55}
+.cinfo b{display:block;font-size:24px}
+.cinfo span{opacity:.9;font-size:14px}
+.cbtns{position:relative;z-index:1;display:flex;gap:22px;justify-content:center;padding:0 20px calc(36px + env(safe-area-inset-bottom))}
+.cbtns button{width:64px;height:64px;border-radius:50%;font-size:26px;color:#fff;background:#ffffff33;backdrop-filter:blur(6px)}
+.cbtns button.off{background:#fff;color:#1b1240}
+.cbtns .end,.cbtns .rej{background:#e5484d}
+.cbtns .acc{background:#2fb344}
+@media(min-width:700px){body{background:#e9e3f7}}
+</style>
+</head>
+<body>
+
+<div id="auth" hidden>
+  <div class="wave"><h1 class="logo">💬 COMINY</h1><p class="tag">— আমার জগৎ —</p></div>
+  <div class="box">
+    <h2 id="aTitle" style="text-align:center;color:var(--ink)">Welcome Back!</h2>
+    <div class="seg"><button id="tEmail" class="on">✉ Email</button><button id="tPhone">📱 Phone</button></div>
+    <input id="aName" placeholder="Your Name" autocomplete="name" hidden>
+    <input id="aId" type="email" placeholder="Email Address" autocomplete="email">
+    <div class="pw"><input id="aPass" type="password" placeholder="Password (minimum 6 characters)" autocomplete="current-password"><button id="eye" type="button" aria-label="Show password">👁</button></div>
+    <button class="btn" id="aBtn" style="margin-top:8px">Login →</button>
+    <p class="msg-err" id="aErr" role="status"></p>
+    <p class="sw"><span id="aSwText">New here?</span> <span class="link" id="aSw">Create Account</span></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <section class="screen on" id="s-chats">
+    <div class="wave" style="margin:-12px -12px 12px"><h1 class="logo" style="font-size:26px">COMINY</h1><p class="tag" style="font-size:12px">আমার জগৎ</p></div>
+    <p class="net" id="net"></p>
+    <div class="card">
+      <h2>Chats</h2>
+      <input id="search" type="search" placeholder="Search people...">
+      <div id="users"><div class="empty">Loading people...</div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-status">
+    <div class="card">
+      <h2>My Status</h2>
+      <textarea id="stText" rows="2" maxlength="300" placeholder="আজ কী ভাবছো?"></textarea>
+      <div class="row"><button class="btn" id="stPost">Post</button><button class="btn soft" id="stPhotoBtn">📷 Photo</button></div>
+      <input type="file" id="stFile" accept="image/*" hidden>
+      <p class="msg-err" id="stErr"></p>
+      <p class="info">স্ট্যাটাস ২৪ ঘণ্টা পর্যন্ত দেখা যাবে। নিজের স্ট্যাটাসের পাশে 🗑 চাপলে ডিলিট হবে।</p>
+    </div>
+    <div class="card"><h2>Recent updates</h2><div id="stories"><div class="empty">No status yet.</div></div></div>
+  </section>
+
+  <section class="screen" id="s-calls">
+    <div class="card">
+      <div class="hhead"><h2>Call history</h2><button id="clearCalls">সব মুছুন</button></div>
+      <div id="callList"><div class="empty">কোনো কল নেই।</div></div>
+      <p class="info">কল করতে চ্যাট খুলে উপরের 📞 / 📹 চাপুন, অথবা এখানে হিস্ট্রির পাশের বাটনে চাপুন। অন্যজনের কল পেতে COMINY খোলা থাকতে হবে।</p>
+    </div>
+  </section>
+
+  <section class="screen" id="s-profile">
+    <div class="wave" style="margin:-12px -12px 0;padding-bottom:60px"><h1 class="logo" style="font-size:22px">Profile</h1></div>
+    <div class="card prof" style="margin-top:-52px">
+      <div class="av big" id="myAv">U</div>
+      <h2 id="pName" style="margin:10px 0 2px;color:var(--ink);font-size:22px">Your account</h2>
+      <div class="info" id="pSub"></div>
+      <div class="pline" id="pAbout"></div>
+      <button class="btn" id="editBtn">✏️ Edit Profile</button>
+    </div>
+    <div class="card" id="editCard" hidden>
+      <h2>Edit Profile</h2>
+      <input id="eName" maxlength="40" placeholder="Your name">
+      <textarea id="eAbout" rows="2" maxlength="140" placeholder="About (Life is better with COMINY)"></textarea>
+      <input type="file" id="pFile" accept="image/*" hidden>
+      <div class="row"><button class="btn soft" id="pPhotoBtn">📷 Change photo</button><button class="btn" id="pSave">Save</button></div>
+      <p class="msg-err" id="pErr"></p>
+    </div>
+    <div class="card"><button class="btn red" id="logout">Log out</button></div>
+    <p class="dev">App Developer: Rasel Ahmed</p>
+  </section>
+
+  <nav>
+    <button class="on" data-s="s-chats"><span>🏠</span>Chats</button>
+    <button data-s="s-status"><span>🟣</span>Status</button>
+    <button class="plus" id="plusBtn" aria-label="New status">+</button>
+    <button data-s="s-calls"><span>📞</span>Calls</button>
+    <button data-s="s-profile"><span>👤</span>Profile</button>
+  </nav>
+</div>
+
+<div id="chat" hidden>
+  <div class="ch">
+    <button id="back" aria-label="Back">←</button>
+    <div class="av" id="cAv">C</div>
+    <div class="t"><b id="cName">Chat</b><small id="cSub">Private chat</small></div>
+    <button id="callA" aria-label="Audio call">📞</button>
+    <button id="callV" aria-label="Video call">📹</button>
+  </div>
+  <div id="msgs"></div>
+  <div id="cs"></div>
+  <div id="emo" hidden></div>
+  <div class="bar">
+    <button class="ic" id="emoji" aria-label="Emoji">☺</button>
+    <input id="msg" placeholder="Type a message..." maxlength="2000" autocomplete="off">
+    <button class="ic" id="photoB" aria-label="Photo">🖼</button>
+    <button class="ic" id="videoB" aria-label="Video">📷</button>
+    <button class="go" id="go" aria-label="Voice or send">🎙</button>
+  </div>
+  <input type="file" id="photoI" accept="image/*" hidden>
+  <input type="file" id="videoI" accept="video/*" hidden>
+</div>
+
+<!-- Call screen -->
+<div id="call" hidden>
+  <video id="cRemote" autoplay playsinline></video>
+  <video id="cLocal" autoplay playsinline muted hidden></video>
+  <div class="cinfo" id="cInfo">
+    <div class="av" id="cAv2">C</div>
+    <b id="cPName">User</b>
+    <span id="cPStat">Calling...</span>
+  </div>
+  <div class="cbtns">
+    <button id="cMute" aria-label="Mute">🎤</button>
+    <button id="cCam" aria-label="Camera" hidden>📹</button>
+    <button class="end" id="cEnd" aria-label="End call">📵</button>
+    <button class="rej" id="cRej" aria-label="Decline" hidden>✖</button>
+    <button class="acc" id="cAcc" aria-label="Answer" hidden>📞</button>
+  </div>
+</div>
+
+<!-- Confirm dialog -->
+<div id="dlg" hidden>
+  <div class="dbox">
+    <p id="dTx"></p>
+    <div class="col" id="dBtns"></div>
+  </div>
+</div>
+
+<script type="module">
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth,createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,onAuthStateChanged,
+ signOut,updateProfile,setPersistence,
+ browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ initializeFirestore,getFirestore,persistentLocalCache,
+ collection,doc,setDoc,getDoc,addDoc,
+ onSnapshot,query,orderBy,serverTimestamp,
+ where,updateDoc,deleteDoc,arrayUnion
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyBeBY3k_MpaeJ3-fElDK3Z8wW0Fsu9GbAA",
+ authDomain:"cominy-80cb1.firebaseapp.com",
+ projectId:"cominy-80cb1",
+ storageBucket:"cominy-80cb1.firebasestorage.app",
+ messagingSenderId:"840127850597",
+ appId:"1:840127850597:web:7b3416edbf06a45561fe8c",
+ measurementId:"G-X1H514J783"
+};
+
+const CLOUD_NAME="hvzwbexq";
+const UPLOAD_PRESET="cominy_uploads";
+
+const fb=initializeApp(firebaseConfig);
+const auth=getAuth(fb);
+
+let db;
+try{
+ db=initializeFirestore(fb,{
+  localCache:persistentLocalCache({})
+ });
+}catch(e){
+ db=getFirestore(fb);
+}
+
+const $=id=>document.getElementById(id);
+
+let reg=false;
+let mode="email";
+let me=null;
+let mine={};
+let sel=null;
+let people=[];
+let unU=null,unM=null,unS=null,unC=null;
+let rec=null,chunks=[];
+let pc=null,localStream=null;
+let currentCall=null;
+let incoming=null;
+let callUn=[],pend=[],ringT=null;
+let micOff=false,camOff=false;
+
+const ERR={
+ "auth/email-already-in-use":"এই অ্যাকাউন্ট আগে থেকেই আছে।",
+ "auth/invalid-email":"সঠিক ইমেইল লিখুন।",
+ "auth/weak-password":"পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।",
+ "auth/user-not-found":"অ্যাকাউন্ট পাওয়া যায়নি।",
+ "auth/wrong-password":"পাসওয়ার্ড ভুল।",
+ "auth/invalid-credential":"লগইন তথ্য সঠিক নয়।",
+ "auth/network-request-failed":"ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+ "permission-denied":"Firebase Firestore Rules পরীক্ষা করুন।"
+};
+
+const fe=e=>ERR[e.code]||e.message||"সমস্যা হয়েছে।";
+const toast=(el,t)=>{if(el)el.textContent=t};
+
+function net(){
+ const online=navigator.onLine;
+ $("net").textContent=online?
+ "🟢 Online":"🔴 Offline — আগের সংরক্ষিত তথ্য দেখা যাবে";
+}
+addEventListener("online",net);
+addEventListener("offline",net);
+net();
+
+function avatar(el,p){
+ const name=(p.name||p.email||"U").trim();
+ if(p.photoURL){
+  el.style.backgroundImage=`url("${p.photoURL}")`;
+  el.textContent="";
+ }else{
+  el.style.backgroundImage="";
+  el.textContent=name.charAt(0).toUpperCase();
+ }
+}
+
+async function cloud(file){
+ if(!navigator.onLine)throw new Error("আপলোডের জন্য ইন্টারনেট প্রয়োজন।");
+
+ const f=new FormData();
+ f.append("file",file);
+ f.append("upload_preset",UPLOAD_PRESET);
+
+ const r=await fetch(
+  `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
+  {method:"POST",body:f}
+ );
+ const j=await r.json();
+
+ if(!r.ok)throw new Error(j.error?.message||"Upload failed");
+ return j.secure_url;
+}
+
+const hhmm=ts=>{
+ if(!ts?.toDate)return "";
+ return ts.toDate().toLocaleTimeString([],{
+  hour:"2-digit",minute:"2-digit"
+ });
+};
+
+/* CONFIRM DIALOG (used for all delete actions) */
+
+function ask(text,opts=[["yes","ডিলিট","red"]]){
+ return new Promise(res=>{
+  $("dTx").textContent=text;
+  const box=$("dBtns");
+  box.innerHTML="";
+  const done=v=>{$("dlg").hidden=true;res(v);};
+  opts.forEach(([k,label,cls])=>{
+   const b=document.createElement("button");
+   b.className="btn "+(cls||"");
+   b.textContent=label;
+   b.onclick=()=>done(k);
+   box.append(b);
+  });
+  const n=document.createElement("button");
+  n.className="btn soft";
+  n.textContent="বাতিল";
+  n.onclick=()=>done(null);
+  box.append(n);
+  $("dlg").hidden=false;
+ });
+}
+
+/* AUTH */
+
+function setMode(m){
+ mode=m;
+ $("tEmail").classList.toggle("on",m==="email");
+ $("tPhone").classList.toggle("on",m==="phone");
+
+ $("aId").type=m==="email"?"email":"tel";
+ $("aId").placeholder=m==="email"?
+ "Email Address":"+8801XXXXXXXXX";
+}
+
+$("tEmail").onclick=()=>setMode("email");
+$("tPhone").onclick=()=>setMode("phone");
+
+$("eye").onclick=()=>{
+ const p=$("aPass");
+ p.type=p.type==="password"?"text":"password";
+};
+
+$("aSw").onclick=()=>{
+ reg=!reg;
+ $("aName").hidden=!reg;
+ $("aTitle").textContent=reg?"Create Account":"Welcome Back!";
+ $("aBtn").textContent=reg?"Create Account →":"Login →";
+ $("aSwText").textContent=reg?
+ "Already have an account?":"New here?";
+ $("aSw").textContent=reg?"Login":"Create Account";
+ toast($("aErr"),"");
+};
+
+function loginEmail(v){
+ if(mode==="email")return v.trim().toLowerCase();
+ return v.replace(/\D/g,"")+"@phone.cominy.app";
+}
+
+$("aBtn").onclick=async()=>{
+ const id=$("aId").value.trim();
+ const pw=$("aPass").value;
+ const name=$("aName").value.trim();
+
+ if(!id||!pw){
+  toast($("aErr"),"সব তথ্য পূরণ করুন।");
+  return;
+ }
+
+ if(reg&&!name){
+  toast($("aErr"),"নাম লিখুন।");
+  return;
+ }
+
+ if(mode==="phone"&&id.replace(/\D/g,"").length<10){
+  toast($("aErr"),"সঠিক ফোন নম্বর লিখুন।");
+  return;
+ }
+
+ $("aBtn").disabled=true;
+ toast($("aErr"),"অপেক্ষা করুন...");
+
+ try{
+  await setPersistence(auth,browserLocalPersistence);
+  const em=loginEmail(id);
+
+  if(reg){
+   const c=await createUserWithEmailAndPassword(auth,em,pw);
+
+   await updateProfile(c.user,{displayName:name});
+
+   await setDoc(doc(db,"users",c.user.uid),{
+    uid:c.user.uid,
+    name,
+    email:mode==="email"?em:"",
+    phone:mode==="phone"?id:"",
+    photoURL:"",
+    about:"Hey there! I am using COMINY",
+    createdAt:serverTimestamp()
+   });
+
+  }else{
+   await signInWithEmailAndPassword(auth,em,pw);
+  }
+
+ }catch(e){
+  toast($("aErr"),fe(e));
+ }
+
+ $("aBtn").disabled=false;
+};
+
+/* NAVIGATION */
+
+function go(s){
+ document.querySelectorAll(".screen").forEach(x=>{
+  x.classList.toggle("on",x.id===s);
+ });
+
+ document.querySelectorAll("nav button[data-s]").forEach(b=>{
+  b.classList.toggle("on",b.dataset.s===s);
+ });
+}
+
+document.querySelectorAll("nav button[data-s]").forEach(b=>{
+ b.onclick=()=>go(b.dataset.s);
+});
+
+$("plusBtn").onclick=()=>{
+ go("s-status");
+ $("stText").focus();
+};
+
+/* USER PROFILE */
+
+async function loadProfile(){
+ if(!me)return;
+
+ try{
+  const d=await getDoc(doc(db,"users",me.uid));
+  mine=d.exists()?d.data():{
+   uid:me.uid,
+   name:me.displayName||"User",
+   email:me.email||"",
+   about:"Welcome to COMINY"
+  };
+
+  $("pName").textContent=mine.name||"User";
+  $("pSub").textContent=mine.email||mine.phone||"";
+  $("pAbout").textContent=mine.about||"";
+  $("eName").value=mine.name||"";
+  $("eAbout").value=mine.about||"";
+  $("profileName")&&($("profileName").textContent=mine.name||"User");
+  $("profileEmail")&&($("profileEmail").textContent=mine.email||"");
+  avatar($("myAv"),mine);
+
+ }catch(e){
+  toast($("pErr"),fe(e));
+ }
+}
+
+$("editBtn").onclick=()=>{
+ $("editCard").hidden=!$("editCard").hidden;
+};
+
+$("pPhotoBtn").onclick=()=>$("pFile").click();
+
+$("pSave").onclick=async()=>{
+ if(!me)return;
+
+ try{
+  const name=$("eName").value.trim();
+  const about=$("eAbout").value.trim();
+
+  if(!name)throw new Error("নাম লিখুন।");
+
+  let photoURL=mine.photoURL||"";
+  const file=$("pFile").files[0];
+
+  if(file)photoURL=await cloud(file);
+
+  await updateProfile(me,{displayName:name,photoURL});
+
+  await setDoc(doc(db,"users",me.uid),{
+   name,about,photoURL
+  },{merge:true});
+
+  await loadProfile();
+  $("editCard").hidden=true;
+  toast($("pErr"),"প্রোফাইল আপডেট হয়েছে।");
+
+ }catch(e){
+  toast($("pErr"),fe(e));
+ }
+};
+
+/* PEOPLE */
+
+function drawPeople(){
+ const q=$("search").value.trim().toLowerCase();
+ const box=$("users");
+ box.innerHTML="";
+
+ const list=people.filter(p=>
+  p.uid!==me.uid&&(
+   (p.name||"").toLowerCase().includes(q)||
+   (p.email||"").toLowerCase().includes(q)||
+   (p.phone||"").includes(q)
+  )
+ );
+
+ if(!list.length){
+  box.innerHTML='<div class="empty">কোনো ব্যক্তি পাওয়া যায়নি।</div>';
+  return;
+ }
+
+ list.forEach(p=>{
+  const b=document.createElement("button");
+  b.className="person";
+
+  const a=document.createElement("div");
+  a.className="av";
+  avatar(a,p);
+
+  const t=document.createElement("div");
+  const n=document.createElement("b");
+  const s=document.createElement("small");
+
+  n.textContent=p.name||"User";
+  s.textContent=p.about||"COMINY user";
+
+  t.append(n,s);
+  b.append(a,t);
+  b.onclick=()=>openChat(p);
+  box.append(b);
+ });
+}
+
+$("search").oninput=drawPeople;
+
+function listenPeople(){
+ if(unU)unU();
+
+ unU=onSnapshot(collection(db,"users"),snap=>{
+  people=snap.docs.map(d=>d.data());
+  drawPeople();
+  drawHistory();
+ },e=>toast($("net"),fe(e)));
+}
+
+/* CHAT */
+
+const chatId=p=>[me.uid,p.uid].sort().join("_");
+
+async function openChat(p){
+ sel=p;
+ $("chat").hidden=false;
+
+ $("cName").textContent=p.name||"User";
+ $("cSub").textContent=p.about||"Private chat";
+ avatar($("cAv"),p);
+
+ toast($("cs"),"");
+ $("msgs").innerHTML='<div class="empty">Loading...</div>';
+
+ if(unM)unM();
+
+ try{
+  const id=chatId(p);
+  await setDoc(doc(db,"chats",id),{
+   participants:[me.uid,p.uid]
+  },{merge:true});
+
+  unM=onSnapshot(
+   query(
+    collection(db,"chats",id,"messages"),
+    orderBy("createdAt")
+   ),
+   snap=>{
+    const box=$("msgs");
+    box.innerHTML="";
+
+    let shown=0;
+
+    snap.forEach(d=>{
+     const m=d.data();
+     if((m.deletedFor||[]).includes(me.uid))return;
+     shown++;
+     const el=document.createElement("div");
+
+     el.className="m"+(m.from===me.uid?" me":"");
+
+     if(m.type==="image"){
+      const i=document.createElement("img");
+      i.src=m.url;
+      i.loading="lazy";
+      el.append(i);
+     }
+
+     if(m.type==="video"){
+      const v=document.createElement("video");
+      v.src=m.url;
+      v.controls=true;
+      v.preload="metadata";
+      el.append(v);
+     }
+
+     if(m.type==="audio"){
+      const a=document.createElement("audio");
+      a.src=m.url;
+      a.controls=true;
+      el.append(a);
+     }
+
+     if(m.text){
+      const t=document.createElement("div");
+      t.className="tx";
+      t.textContent=m.text;
+      el.append(t);
+     }
+
+     const ft=document.createElement("div");
+     ft.className="ft";
+
+     /* delete button: on every message */
+     const x=document.createElement("button");
+     x.className="del";
+     x.textContent="🗑 ডিলিট";
+     x.setAttribute("aria-label","Delete");
+     const doDel=async()=>{
+      const own=m.from===me.uid;
+      const what={image:"ছবিটি",video:"ভিডিওটি",audio:"ভয়েস মেসেজটি"}[m.type]||"মেসেজটি";
+      const opts=own?
+       [["all","সবার জন্য ডিলিট","red"],["me","শুধু আমার জন্য ডিলিট","soft"]]:
+       [["me","আমার জন্য ডিলিট","red"]];
+      const k=await ask(what+" ডিলিট করবেন?",opts);
+      if(!k)return;
+      try{
+       const r=doc(db,"chats",id,"messages",d.id);
+       if(k==="all")await deleteDoc(r);
+       else await updateDoc(r,{deletedFor:arrayUnion(me.uid)});
+      }catch(e){
+       toast($("cs"),fe(e));
+      }
+     };
+     x.onclick=e=>{e.stopPropagation();doDel();};
+     el.onclick=e=>{
+      if(e.target.closest("audio,video"))return;
+      doDel();
+     };
+     ft.append(x);
+
+     const tm=document.createElement("time");
+     tm.textContent=hhmm(m.createdAt);
+     ft.append(tm);
+     el.append(ft);
+
+     box.append(el);
+    });
+
+    if(!shown){
+     box.innerHTML='<div class="empty">কথোপকথন শুরু করুন 👋</div>';
+    }
+
+    box.scrollTop=box.scrollHeight;
+   },
+   e=>toast($("cs"),fe(e))
+  );
+
+ }catch(e){
+  toast($("cs"),fe(e));
+ }
+}
+
+$("back").onclick=()=>{
+ if(unM){unM();unM=null;}
+ sel=null;
+ $("emo").hidden=true;
+ $("chat").hidden=true;
+};
+
+async function sendMsg(obj){
+ if(!sel||!me)return;
+ await addDoc(collection(db,"chats",chatId(sel),"messages"),{
+  from:me.uid,
+  createdAt:serverTimestamp(),
+  ...obj
+ });
+}
+
+async function sendText(){
+ const v=$("msg").value.trim();
+ if(!v)return;
+ $("msg").value="";
+ updateGo();
+ try{
+  await sendMsg({type:"text",text:v});
+ }catch(e){
+  toast($("cs"),fe(e));
+ }
+}
+
+async function sendFile(file,type){
+ if(!file)return;
+ toast($("cs"),"আপলোড হচ্ছে...");
+ try{
+  const url=await cloud(file);
+  await sendMsg({type,url});
+  toast($("cs"),"");
+ }catch(e){
+  toast($("cs"),fe(e));
+ }
+}
+
+function updateGo(){
+ if(rec&&rec.state==="recording"){$("go").textContent="⏹";return;}
+ $("go").textContent=$("msg").value.trim()?"➤":"🎙";
+}
+
+$("msg").oninput=updateGo;
+$("msg").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendText();}};
+
+$("photoB").onclick=()=>$("photoI").click();
+$("videoB").onclick=()=>$("videoI").click();
+
+$("photoI").onchange=async e=>{
+ const f=e.target.files[0];
+ e.target.value="";
+ await sendFile(f,"image");
+};
+
+$("videoI").onchange=async e=>{
+ const f=e.target.files[0];
+ e.target.value="";
+ await sendFile(f,"video");
+};
+
+/* emoji */
+const EMOJIS=["😀","😂","😍","🥰","😎","😢","😡","👍","🙏","❤️","🎉","🔥","😊","🤔","😴","🙌"];
+EMOJIS.forEach(x=>{
+ const b=document.createElement("button");
+ b.textContent=x;
+ b.onclick=()=>{$("msg").value+=x;updateGo();};
+ $("emo").append(b);
+});
+$("emoji").onclick=()=>{$("emo").hidden=!$("emo").hidden;};
+
+/* voice message */
+async function toggleRec(){
+ if(rec&&rec.state==="recording"){rec.stop();return;}
+
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];
+  rec=new MediaRecorder(st);
+
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+
+  rec.onstop=async()=>{
+   st.getTracks().forEach(t=>t.stop());
+   $("go").classList.remove("rec");
+   const mt=rec.mimeType||"audio/webm";
+   updateGo();
+   const blob=new Blob(chunks,{type:mt});
+   if(blob.size<1000)return;
+   const ext=mt.includes("mp4")?"m4a":mt.includes("ogg")?"ogg":"webm";
+   await sendFile(new File([blob],"voice."+ext,{type:mt}),"audio");
+  };
+
+  rec.start();
+  $("go").classList.add("rec");
+  $("go").textContent="⏹";
+ }catch(e){
+  toast($("cs"),"মাইক্রোফোনের অনুমতি দিন।");
+ }
+}
+
+$("go").onclick=()=>{
+ if($("msg").value.trim())sendText();
+ else toggleRec();
+};
+
+/* STATUS */
+
+async function postStory(url){
+ const text=$("stText").value.trim();
+ if(!text&&!url){
+  toast($("stErr"),"কিছু লিখুন বা ছবি দিন।");
+  return;
+ }
+ toast($("stErr"),"পোস্ট হচ্ছে...");
+ try{
+  await addDoc(collection(db,"stories"),{
+   uid:me.uid,
+   name:mine.name||me.displayName||"User",
+   photoURL:mine.photoURL||"",
+   text,
+   url:url||"",
+   createdAt:serverTimestamp()
+  });
+  $("stText").value="";
+  toast($("stErr"),"");
+ }catch(e){
+  toast($("stErr"),fe(e));
+ }
+}
+
+$("stPost").onclick=()=>postStory("");
+$("stPhotoBtn").onclick=()=>$("stFile").click();
+
+$("stFile").onchange=async e=>{
+ const f=e.target.files[0];
+ e.target.value="";
+ if(!f)return;
+ toast($("stErr"),"আপলোড হচ্ছে...");
+ try{
+  const url=await cloud(f);
+  await postStory(url);
+ }catch(err){
+  toast($("stErr"),fe(err));
+ }
+};
+
+function listenStories(){
+ if(unS)unS();
+
+ unS=onSnapshot(
+  query(collection(db,"stories"),orderBy("createdAt","desc")),
+  snap=>{
+   const box=$("stories");
+   box.innerHTML="";
+   const now=Date.now();
+   let n=0;
+
+   snap.forEach(d=>{
+    const s=d.data();
+    const t=s.createdAt?.toDate?s.createdAt.toDate().getTime():now;
+    if(now-t>24*3600*1000)return;
+    n++;
+
+    const el=document.createElement("div");
+    el.className="story";
+
+    const head=document.createElement("div");
+    head.className="sh";
+
+    const left=document.createElement("div");
+    const nm=document.createElement("b");
+    nm.textContent=s.uid===me.uid?"You":(s.name||"User");
+    const tm=document.createElement("time");
+    tm.textContent=" "+new Date(t).toLocaleString([],{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"});
+    left.append(nm,tm);
+    head.append(left);
+
+    /* delete button: only on my own status */
+    if(s.uid===me.uid){
+     const x=document.createElement("button");
+     x.className="del";
+     x.textContent="🗑";
+     x.setAttribute("aria-label","Delete status");
+     x.onclick=async()=>{
+      if(!await ask("এই স্ট্যাটাসটি ডিলিট করবেন?"))return;
+      try{
+       await deleteDoc(doc(db,"stories",d.id));
+      }catch(e){
+       toast($("stErr"),fe(e));
+      }
+     };
+     head.append(x);
+    }
+
+    el.append(head);
+
+    if(s.text){
+     const p=document.createElement("div");
+     p.className="tx";
+     p.style.whiteSpace="pre-wrap";
+     p.textContent=s.text;
+     el.append(p);
+    }
+
+    if(s.url){
+     const i=document.createElement("img");
+     i.src=s.url;
+     i.loading="lazy";
+     el.append(i);
+    }
+
+    box.append(el);
+   });
+
+   if(!n)box.innerHTML='<div class="empty">No status yet.</div>';
+  },
+  e=>toast($("stErr"),fe(e))
+ );
+}
+
+/* CALLS (WebRTC, signaling through Firestore) */
+
+const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]};
+
+function showCall({peer,status,type,mode:m}){
+ $("call").hidden=false;
+ $("cPName").textContent=peer.name||"User";
+ $("cPStat").textContent=status;
+ avatar($("cAv2"),peer);
+
+ const video=type==="video";
+ $("cRemote").style.visibility=video&&m==="active"?"visible":"hidden";
+ $("cLocal").hidden=!(video&&m!=="incoming");
+ $("cInfo").hidden=video&&m==="active";
+
+ const inc=m==="incoming";
+ $("cAcc").hidden=!inc;
+ $("cRej").hidden=!inc;
+ $("cEnd").hidden=inc;
+ $("cMute").hidden=inc;
+ $("cCam").hidden=inc||!video;
+}
+
+function stopMedia(){
+ localStream?.getTracks().forEach(t=>t.stop());
+ localStream=null;
+ if(pc){
+  pc.onconnectionstatechange=null;
+  pc.onicecandidate=null;
+  pc.ontrack=null;
+  try{pc.close();}catch(e){}
+  pc=null;
+ }
+ pend=[];
+ $("cRemote").srcObject=null;
+ $("cLocal").srcObject=null;
+}
+
+function endCall(notify=true,msg=""){
+ const c=currentCall;
+ currentCall=null;
+ clearTimeout(ringT);
+ callUn.splice(0).forEach(u=>u());
+
+ if(notify&&c){
+  updateDoc(doc(db,"calls",c.id),{status:"ended",endedAt:serverTimestamp()}).catch(()=>{});
+ }
+
+ stopMedia();
+ micOff=false;camOff=false;
+ $("cMute").classList.remove("off");$("cMute").textContent="🎤";
+ $("cCam").classList.remove("off");$("cCam").textContent="📹";
+
+ if(msg&&!$("call").hidden){
+  $("cInfo").hidden=false;
+  $("cPStat").textContent=msg;
+  setTimeout(()=>{if(!currentCall)$("call").hidden=true;},1200);
+ }else{
+  $("call").hidden=true;
+ }
+}
+
+async function getMedia(type){
+ if(!navigator.mediaDevices?.getUserMedia)
+  throw new Error("এই ব্রাউজারে কল সাপোর্ট নেই (HTTPS লাগবে)।");
+ return navigator.mediaDevices.getUserMedia({
+  audio:true,
+  video:type==="video"?{facingMode:"user"}:false
+ });
+}
+
+function makePC(){
+ pc=new RTCPeerConnection(ICE);
+ pc.ontrack=e=>{
+  $("cRemote").srcObject=e.streams[0];
+  $("cRemote").play?.().catch(()=>{});
+ };
+ pc.onconnectionstatechange=()=>{
+  if(!pc||!currentCall)return;
+  const s=pc.connectionState;
+  if(s==="connected"){
+   clearTimeout(ringT);
+   showCall({peer:currentCall.peer,status:"Connected",type:currentCall.type,mode:"active"});
+  }
+  if(s==="disconnected")$("cPStat").textContent="Reconnecting...";
+  if(s==="failed")endCall(true,"Connection failed");
+ };
+}
+
+function addCand(c){
+ if(pc&&pc.remoteDescription){
+  pc.addIceCandidate(c).catch(()=>{});
+ }else{
+  pend.push(c);
+ }
+}
+
+function flushCand(){
+ pend.splice(0).forEach(c=>pc&&pc.addIceCandidate(c).catch(()=>{}));
+}
+
+function watchCandidates(id,name){
+ callUn.push(onSnapshot(collection(db,"calls",id,name),s=>{
+  s.docChanges().forEach(ch=>{
+   if(ch.type==="added")addCand(ch.doc.data());
+  });
+ }));
+}
+
+async function startCall(type,peer=sel){
+ if(!peer||!me)return;
+ if(currentCall||incoming){
+  toast($("cs"),"আগের কল শেষ করুন।");
+  return;
+ }
+
+ const ref=doc(collection(db,"calls"));
+ currentCall={id:ref.id,role:"caller",peer,type,answered:false};
+ showCall({peer,status:"Calling...",type,mode:"calling"});
+
+ try{
+  makePC();
+  localStream=await getMedia(type);
+  $("cLocal").srcObject=localStream;
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+
+  pc.onicecandidate=e=>{
+   if(e.candidate){
+    addDoc(collection(db,"calls",ref.id,"callerCandidates"),e.candidate.toJSON()).catch(()=>{});
+   }
+  };
+
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+
+  await setDoc(ref,{
+   from:me.uid,
+   to:peer.uid,
+   fromName:mine.name||me.displayName||"User",
+   type,
+   status:"ringing",
+   offer:{type:offer.type,sdp:offer.sdp},
+   createdAt:serverTimestamp()
+  });
+
+  callUn.push(onSnapshot(ref,s=>{
+   const d=s.data();
+   if(!d||!currentCall||currentCall.id!==ref.id)return;
+
+   if(d.answer&&pc&&!pc.currentRemoteDescription){
+    currentCall.answered=true;
+    $("cPStat").textContent="Connecting...";
+    pc.setRemoteDescription(d.answer).then(flushCand).catch(()=>{});
+   }
+
+   if(d.status==="rejected")endCall(false,"Call declined");
+   else if(d.status==="ended")endCall(false,"Call ended");
+  }));
+
+  watchCandidates(ref.id,"calleeCandidates");
+
+  ringT=setTimeout(()=>{
+   if(currentCall&&!currentCall.answered)endCall(true,"No answer");
+  },45000);
+
+ }catch(e){
+  const m=fe(e);
+  endCall(true);
+  toast($("cs"),m.includes("Permission")||e.name==="NotAllowedError"?
+   "মাইক্রোফোন/ক্যামেরার অনুমতি দিন।":m);
+ }
+}
+
+async function acceptCall(){
+ const d=incoming;
+ if(!d)return;
+ incoming=null;
+
+ const peer=people.find(p=>p.uid===d.from)||{name:d.fromName};
+ const ref=doc(db,"calls",d.id);
+ currentCall={id:d.id,role:"callee",peer,type:d.type,answered:true};
+ showCall({peer,status:"Connecting...",type:d.type,mode:"calling"});
+
+ try{
+  makePC();
+  localStream=await getMedia(d.type);
+  $("cLocal").srcObject=localStream;
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+
+  pc.onicecandidate=e=>{
+   if(e.candidate){
+    addDoc(collection(db,"calls",d.id,"calleeCandidates"),e.candidate.toJSON()).catch(()=>{});
+   }
+  };
+
+  await pc.setRemoteDescription(d.offer);
+  flushCand();
+  const ans=await pc.createAnswer();
+  await pc.setLocalDescription(ans);
+
+  await updateDoc(ref,{
+   answer:{type:ans.type,sdp:ans.sdp},
+   status:"accepted",
+   answeredAt:serverTimestamp()
+  });
+
+  callUn.push(onSnapshot(ref,s=>{
+   const x=s.data();
+   if(!x||!currentCall||currentCall.id!==d.id)return;
+   if(x.status==="ended")endCall(false,"Call ended");
+  }));
+
+  watchCandidates(d.id,"callerCandidates");
+
+ }catch(e){
+  updateDoc(ref,{status:"ended"}).catch(()=>{});
+  endCall(false);
+  toast($("net"),"মাইক্রোফোন/ক্যামেরার অনুমতি দিন।");
+ }
+}
+
+function rejectCall(){
+ const d=incoming;
+ if(!d)return;
+ incoming=null;
+ updateDoc(doc(db,"calls",d.id),{status:"rejected"}).catch(()=>{});
+ $("call").hidden=true;
+}
+
+function listenCalls(){
+ if(unC)unC();
+
+ unC=onSnapshot(
+  query(
+   collection(db,"calls"),
+   where("to","==",me.uid),
+   where("status","==","ringing")
+  ),
+  snap=>{
+   snap.docChanges().forEach(ch=>{
+    const d={id:ch.doc.id,...ch.doc.data()};
+
+    if(ch.type==="added"){
+     const t=d.createdAt?.toDate?d.createdAt.toDate().getTime():Date.now();
+     if(Date.now()-t>60000)return;          /* old, ignore */
+
+     if(currentCall||incoming){              /* busy */
+      updateDoc(doc(db,"calls",d.id),{status:"rejected"}).catch(()=>{});
+      return;
+     }
+
+     incoming=d;
+     const peer=people.find(p=>p.uid===d.from)||{name:d.fromName};
+     showCall({
+      peer,
+      status:d.type==="video"?"Incoming video call":"Incoming audio call",
+      type:d.type,
+      mode:"incoming"
+     });
+     if(navigator.vibrate)navigator.vibrate([300,200,300]);
+    }
+
+    if(ch.type==="removed"&&incoming&&incoming.id===d.id){
+     /* caller hung up before I answered */
+     if(!currentCall){
+      incoming=null;
+      $("cPStat").textContent="Missed call";
+      setTimeout(()=>{if(!incoming&&!currentCall)$("call").hidden=true;},1000);
+     }
+    }
+   });
+  },
+  e=>toast($("net"),fe(e))
+ );
+}
+
+$("callA").onclick=()=>startCall("audio");
+$("callV").onclick=()=>startCall("video");
+$("cAcc").onclick=acceptCall;
+$("cRej").onclick=rejectCall;
+$("cEnd").onclick=()=>endCall(true,"Call ended");
+
+$("cMute").onclick=()=>{
+ micOff=!micOff;
+ localStream?.getAudioTracks().forEach(t=>t.enabled=!micOff);
+ $("cMute").classList.toggle("off",micOff);
+ $("cMute").textContent=micOff?"🔇":"🎤";
+};
+
+$("cCam").onclick=()=>{
+ camOff=!camOff;
+ localStream?.getVideoTracks().forEach(t=>t.enabled=!camOff);
+ $("cCam").classList.toggle("off",camOff);
+ $("cCam").textContent=camOff?"🚫":"📹";
+};
+
+/* CALL HISTORY */
+
+let histOut=[],histIn=[],unH=[];
+
+const mmss=n=>{
+ n=Math.max(0,Math.round(n));
+ return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+};
+
+function listenHistory(){
+ unH.splice(0).forEach(f=>f());
+ const mk=(field,set)=>onSnapshot(
+  query(collection(db,"calls"),where(field,"==",me.uid)),
+  snap=>{
+   set(snap.docs.map(d=>({id:d.id,...d.data()})));
+   drawHistory();
+  },
+  e=>toast($("net"),fe(e))
+ );
+ unH.push(mk("from",a=>{histOut=a;}),mk("to",a=>{histIn=a;}));
+}
+
+function historyList(){
+ return [...histOut,...histIn]
+  .filter(c=>c.createdAt?.toMillis&&!(c.hiddenFor||[]).includes(me.uid))
+  .sort((a,b)=>b.createdAt.toMillis()-a.createdAt.toMillis());
+}
+
+function drawHistory(){
+ const box=$("callList");
+ if(!box||!me)return;
+ const list=historyList();
+ box.innerHTML="";
+
+ if(!list.length){
+  box.innerHTML='<div class="empty">কোনো কল নেই।</div>';
+  return;
+ }
+
+ list.forEach(c=>{
+  const out=c.from===me.uid;
+  const pid=out?c.to:c.from;
+  const peer=people.find(p=>p.uid===pid)||{name:out?"User":(c.fromName||"User")};
+  const answered=!!(c.answeredAt||c.answer);
+  const fresh=Date.now()-c.createdAt.toMillis()<60000;
+
+  let st,bad=false;
+  if(answered){
+   const dur=c.answeredAt?.toMillis&&c.endedAt?.toMillis?
+    (c.endedAt.toMillis()-c.answeredAt.toMillis())/1000:null;
+   st=(out?"Outgoing":"Incoming")+(dur!=null?" · "+mmss(dur):"");
+  }else if(c.status==="ringing"&&fresh){
+   st="Ringing...";
+  }else if(c.status==="rejected"){
+   st="Declined";
+  }else if(out){
+   st="No answer";
+  }else{
+   st="Missed call";bad=true;
+  }
+
+  const row=document.createElement("div");
+  row.className="hrow";
+
+  const a=document.createElement("div");
+  a.className="av";
+  avatar(a,peer);
+
+  const t=document.createElement("div");
+  t.className="t";
+  const n=document.createElement("b");
+  n.textContent=peer.name||"User";
+  const sm=document.createElement("small");
+  if(bad)sm.className="bad";
+  const when=new Date(c.createdAt.toMillis()).toLocaleString([],
+   {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  sm.textContent=(out?"↗ ":"↙ ")+(c.type==="video"?"📹 ":"📞 ")+st+" · "+when;
+  t.append(n,sm);
+
+  const cb=document.createElement("button");
+  cb.className="act";
+  cb.textContent=c.type==="video"?"📹":"📞";
+  cb.setAttribute("aria-label","Call back");
+  cb.onclick=()=>{
+   if(!peer.uid){toast($("net"),"ইউজার পাওয়া যায়নি।");return;}
+   startCall(c.type==="video"?"video":"audio",peer);
+  };
+
+  const del=document.createElement("button");
+  del.className="act";
+  del.textContent="🗑";
+  del.setAttribute("aria-label","Delete from history");
+  del.onclick=async()=>{
+   if(!await ask("এই কলটি হিস্ট্রি থেকে মুছবেন?"))return;
+   try{
+    await updateDoc(doc(db,"calls",c.id),{hiddenFor:arrayUnion(me.uid)});
+   }catch(e){
+    toast($("net"),fe(e));
+   }
+  };
+
+  row.append(a,t,cb,del);
+  box.append(row);
+ });
+}
+
+$("clearCalls").onclick=async()=>{
+ const list=historyList().filter(c=>c.status!=="ringing");
+ if(!list.length)return;
+ if(!await ask("সব কল হিস্ট্রি মুছবেন?"))return;
+ try{
+  await Promise.all(list.map(c=>
+   updateDoc(doc(db,"calls",c.id),{hiddenFor:arrayUnion(me.uid)})
+  ));
+ }catch(e){
+  toast($("net"),fe(e));
+ }
+};
+
+/* LOGOUT */
+
+$("logout").onclick=async()=>{
+ try{
+  if(currentCall)endCall(true);
+  await signOut(auth);
+ }catch(e){
+  toast($("pErr"),fe(e));
+ }
+};
+
+/* AUTH STATE */
+
+onAuthStateChanged(auth,async u=>{
+ me=u;
+
+ if(!u){
+  [unU,unM,unS,unC].forEach(f=>f&&f());
+  unU=unM=unS=unC=null;
+  unH.splice(0).forEach(f=>f());
+  histOut=[];histIn=[];
+  incoming=null;
+  if(currentCall)endCall(false);
+  $("call").hidden=true;
+  $("chat").hidden=true;
+  $("app").hidden=true;
+  $("auth").hidden=false;
+  return;
+ }
+
+ $("auth").hidden=true;
+ $("app").hidden=false;
+
+ await loadProfile();
+ listenPeople();
+ listenStories();
+ listenCalls();
+ listenHistory();
+});
+
+</script>
+</body>
+</html>
