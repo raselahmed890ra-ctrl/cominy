@@ -1,24 +1,29 @@
-
 {
   "name": "COMINY",
   "short_name": "COMINY",
   "description": "COMINY is a social messaging platform.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0214fe",
   "theme_color": "#1769e0",
   "lang": "en",
   "dir": "ltr",
-  "orientation": "portrait",
-  "id": "./",
   "categories": [
     "social",
     "communication"
   ],
   "icons": [
     {
-      "src": "./1797144499113.png",
+      "src": "./cominy-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./cominy-icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
